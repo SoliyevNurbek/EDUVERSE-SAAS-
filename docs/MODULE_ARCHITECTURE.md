@@ -1,6 +1,6 @@
 # EDUVERSE — Module Architecture
 
-> **Scope:** Initial boundaries and module inventory | **Status:** Draft for review; module ownership/contract details need approval
+> **Scope:** Phase 2 boundaries and module inventory | **Status:** Architecture draft ready for review; implementation approval is separate
 
 ---
 
@@ -36,6 +36,7 @@ graph TD
     SHARED --> ID
     SHARED --> TN
     SHARED --> SY
+    SHARED --> FM
     ID --> AC
     TN --> DM
     TN --> AC
@@ -46,6 +47,7 @@ graph TD
     AC --> CM
     IM --> CM
     FM --> CM
+    TN --> MK
     CM --> MK
     AC --> MK
     CM --> LE
@@ -54,7 +56,6 @@ graph TD
     FM --> VM
     AC --> VM
     CM --> AE
-    LE --> AE
     AC --> AE
     ID --> PM
     LE --> PM
@@ -74,6 +75,8 @@ graph TD
     PY --> MF
     IM --> MF
     AC --> MF
+    TN --> FM
+    AC --> FM
     ID --> TG
     TG --> NT
     AC --> NT
@@ -82,19 +85,29 @@ graph TD
     AT --> AN
     PY --> AN
     TN --> AN
-    AC --> AU
+    SHARED --> AU
     SY --> DM
     SY --> TN
     SY --> FM
 
+    ID -. OtpRequested .-> NT
     PY -. PaymentVerified .-> CM
     PY -. PaymentVerified .-> SB
     PY -. PaymentVerified .-> MF
     PY -. PaymentVerified .-> NT
     LE -. LessonCompleted .-> PM
     LE -. LessonCompleted .-> AN
+    AE -. AssessmentGraded .-> LE
+    AE -. AssessmentGraded .-> PM
+    AE -. AssessmentGraded .-> AN
     AT -. AttendanceMarked .-> NT
     SC -. SessionScheduled .-> NT
+    ID -. Sensitive identity events .-> AU
+    TN -. Tenant lifecycle events .-> AU
+    AC -. Authorization events .-> AU
+    CM -. Course lifecycle events .-> AU
+    PY -. Payment lifecycle events .-> AU
+    MF -. Finance lifecycle events .-> AU
 ```
 
 Solid arrows mean the target consumes a published contract owned by the source. Dashed arrows are asynchronous domain-event flows; they do not imply a direct service dependency. The diagram is a first-pass boundary proposal, not a package-level dependency map. Cross-module dependencies must be reviewed to remove cycles and keep ownership clear before implementation.
@@ -164,7 +177,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Services** | `DomainResolutionService`, `DomainVerificationService` |
 | **Events** | `CustomDomainAdded`, `DomainVerified`, `DomainRemoved` |
 | **API** | `GET /tenant/domains`, `POST /tenant/domains`, `POST /tenant/domains/{id}/verify`, `DELETE /tenant/domains/{id}` |
-| **Dependencies** | Shared; publishes configuration/feature-flag contracts |
+| **Dependencies** | Tenancy |
 | **Tests** | Domain resolution accuracy, subdomain isolation, custom domain verification |
 
 ---
@@ -181,7 +194,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Controllers** | `MarketplaceController`, `SearchController`, `ReviewController` |
 | **Events** | `ReviewPosted`, `ReviewModerated` |
 | **API** | `GET /marketplace/courses`, `GET /marketplace/courses/{slug}`, `GET /marketplace/categories`, `GET /marketplace/search`, `POST /courses/{id}/reviews` |
-| **Dependencies** | Course Management, Tenancy |
+| **Dependencies** | Course Management, Tenancy, Access Control |
 | **Tests** | Search relevance, tenant-scoped results, review moderation |
 
 ---
@@ -197,7 +210,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Services** | `InstructorService`, `InstructorVerificationService` |
 | **Events** | `InstructorApproved`, `InstructorSuspended`, `PayoutRequested` |
 | **API** | `GET /instructor/profile`, `PUT /instructor/profile`, `GET /instructor/earnings`, `POST /instructor/payout-request` |
-| **Dependencies** | Identity, Access Control, Marketplace Finance |
+| **Dependencies** | Identity, Access Control, Tenancy; publishes instructor/payout events |
 | **Tests** | Verification flow, payout eligibility rules |
 
 ---
@@ -465,5 +478,5 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Tables** | `system_configs`, `feature_flags` |
 | **Services** | `ConfigService`, `FeatureFlagService` |
 | **API** | `GET /admin/config`, `PUT /admin/config`, `GET /admin/features`, `PUT /admin/features/{key}` |
-| **Dependencies** | Tenancy |
+| **Dependencies** | Shared; publishes configuration/feature-flag contracts |
 | **Tests** | Config hierarchy (global vs tenant override), feature flag effects |

@@ -1,6 +1,6 @@
 # EDUVERSE — Development Roadmap
 
-> **Scope:** Design approval and provisional delivery roadmap | **Status:** Phase 0/1 findings drafted; architecture approval pending
+> **Scope:** Design approval and provisional delivery roadmap | **Status:** Phase 0 complete; Phase 1 approved; Phase 2 architecture draft ready for review
 
 ---
 
@@ -29,12 +29,13 @@ Design phases 0-6 are governed by the approved specification. Implementation doe
 
 - [x] Analyze stated business and technology requirements
 - [x] Identify open business decisions, risks, and environment blockers
-- [ ] Obtain user approval of the requirements and assumptions
+- [x] User approved the initial requirements/findings on 2026-11-25; listed business decisions remain open
 
 ## PHASE 2 — Component Architecture and Module Boundaries
 
 - [x] Preliminary component architecture and 22-module dependency proposal drafted
-- [ ] Confirm module ownership, event boundaries, and dependency directions
+- [x] Backend/frontend boundaries and module dependency directions documented
+- [x] Frontend feature responsibilities and trust boundaries documented
 - [ ] Obtain explicit architecture approval
 
 ## PHASE 3 — Complete Database ERD and Schema
@@ -78,7 +79,7 @@ Design phases 0-6 are governed by the approved specification. Implementation doe
 - [ ] Set up base module service provider
 - [ ] Select and test a supported MySQL server version against CI and production
 - [ ] Set up Laravel Sanctum
-- [ ] Configure queue (database driver)
+- [ ] Select and test a queue driver; database is an initial candidate after MySQL is available
 - [ ] Add Redis only if measured queue/cache/session requirements justify it
 - [ ] Base models (TenantModel, AuditableModel)
 - [ ] TenantResolutionMiddleware

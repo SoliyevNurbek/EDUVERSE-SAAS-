@@ -1,6 +1,6 @@
 # EDUVERSE — System Architecture
 
-> **Scope:** Initial component architecture | **Status:** Draft for review; not approved or implementation-ready
+> **Scope:** Phase 2 system architecture and module boundaries | **Status:** Architecture draft ready for review; implementation approval is separate
 
 ---
 
@@ -26,6 +26,40 @@ Modules have hard dependency boundaries enforced by conventions. Future extracti
 
 ## 2. High-Level Architecture Diagram
 
+```mermaid
+flowchart LR
+    Browser[Browser clients]
+    Frontend[eduverse-frontend SPA / static hosting]
+    Edge[Nginx trusted ingress / TLS]
+    API[Laravel Modular Monolith /api/v1]
+    Modules[22 domain modules]
+    DB[(MySQL)]
+    Queue[Queue workers and scheduler]
+    Cache[(Optional Redis)]
+    Storage[Private object storage / CDN]
+    Payments[Click, Payme, manual review]
+    Messaging[SMS and Telegram]
+    YouTube[YouTube embed]
+
+    Browser --> Frontend
+    Browser --> Edge
+    Edge --> API
+    API --> Modules
+    Modules --> DB
+    Modules --> Queue
+    Queue --> Messaging
+    Modules --> Cache
+    Modules --> Storage
+    Browser -. YouTube iframe .-> YouTube
+    Browser -->|authorized playback session| Storage
+    Modules --> Payments
+    Browser -->|provider checkout redirect| Payments
+    Payments -->|verified webhook| Edge
+    Messaging -->|Telegram webhook| Edge
+```
+
+The frontend is independently versioned and deployed; requests to protected API resources still pass through backend authentication, tenant resolution, and policy checks. Provider callbacks enter through dedicated verified webhook endpoints. A Redis service is optional and is added only when selected queue/cache/session requirements justify it.
+
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                        CLIENTS                              │
@@ -34,8 +68,8 @@ Modules have hard dependency boundaries enforced by conventions. Future extracti
                │ HTTPS
 ┌──────────────▼──────────────────────────────────────────────┐
 │                   Nginx (Reverse Proxy)                     │
-│   TLS Termination · Rate Limiting · Static File Serving     │
-│   Tenant Domain Resolution (main/subdomain/path/custom)     │
+│   TLS Termination · Rate Limiting · Host/Path Forwarding    │
+│   Tenant authority is validated by the Laravel backend       │
 └──────────────┬──────────────────────────────────────────────┘
                │ FastCGI (PHP-FPM)
 ┌──────────────▼──────────────────────────────────────────────┐
@@ -87,71 +121,15 @@ The browser authentication transport, trusted proxy list, and custom-domain/pass
 
 ---
 
-## 4. Frontend Architecture (React SPA)
+## 4. Frontend boundary
 
-The detailed feature boundaries, API-client rules, routing, accessibility, and testing proposal are in [FRONTEND_ARCHITECTURE.md](./FRONTEND_ARCHITECTURE.md).
-
-```
-eduverse-frontend/
-├── src/
-│   ├── app/                  # App shell, routing, providers
-│   ├── modules/
-│   │   ├── public/           # Public website & marketplace
-│   │   ├── student/          # Student dashboard
-│   │   ├── teacher/          # Teacher studio
-│   │   ├── parent/           # Parent portal
-│   │   ├── center-admin/     # Education center admin
-│   │   └── platform-admin/   # Super admin
-│   ├── shared/
-│   │   ├── api/              # Axios client + TanStack Query
-│   │   ├── components/       # Design system components
-│   │   ├── hooks/            # Reusable hooks
-│   │   ├── types/            # TypeScript interfaces
-│   │   ├── auth/             # Auth context & WebAuthn
-│   │   └── utils/            # Helpers
-│   └── assets/
-├── index.html
-├── vite.config.ts
-├── tailwind.config.ts
-└── tsconfig.json
-```
+The frontend is a separately versioned React SPA and is not embedded in the backend deployment unit. Feature responsibilities, route groups, API client, caching, authentication UX, accessibility, and testing boundaries are defined in [FRONTEND_ARCHITECTURE.md](./FRONTEND_ARCHITECTURE.md).
 
 ---
 
-## 5. Backend Module Structure (Laravel)
+## 5. Backend module boundary
 
-```
-app/
-├── Modules/
-│   ├── Identity/
-│   │   ├── Models/
-│   │   ├── Services/
-│   │   ├── Controllers/
-│   │   ├── Policies/
-│   │   ├── Events/
-│   │   ├── Listeners/
-│   │   ├── Jobs/
-│   │   ├── Requests/
-│   │   ├── Resources/
-│   │   └── routes.php
-│   ├── Tenancy/
-│   ├── Courses/
-│   ├── Video/
-│   ├── Payments/
-│   ├── ... (22 modules total)
-│   └── Shared/
-│       ├── Contracts/        # Interfaces
-│       ├── Traits/
-│       └── Exceptions/
-├── Http/
-│   └── Middleware/
-│       ├── TenantResolutionMiddleware.php
-│       ├── EnforceTenantIsolation.php
-│       └── ...
-└── Providers/
-    ├── ModuleServiceProvider.php
-    └── ...
-```
+The Laravel application is one backend deployable with 22 domain modules and shared infrastructure. The proposed internal layers, folder boundaries, event/provider contracts, and persistence rules are in [BACKEND_ARCHITECTURE.md](./BACKEND_ARCHITECTURE.md); module responsibilities and dependency directions are in [MODULE_ARCHITECTURE.md](./MODULE_ARCHITECTURE.md).
 
 ---
 
@@ -203,7 +181,7 @@ The Learning Engine owns progress writes; it publishes `LessonCompleted` after i
 | `payments` | Database | Payment webhook processing |
 | `reports` | Database | Analytics/report generation |
 
-Production can migrate to Redis queues without code changes (driver swap in config).
+Queue driver changes require configuration, operational, and retry/idempotency validation. Redis is optional and should be introduced only when throughput, shared-cache, or session requirements justify it.
 
 ---
 
@@ -212,13 +190,13 @@ Production can migrate to Redis queues without code changes (driver swap in conf
 | Layer | Mechanism |
 |---|---|
 | Transport | TLS 1.2+ enforced at Nginx |
-| Authentication | Sanctum tokens + WebAuthn assertions |
+| Authentication | Sanctum/session mode + WebAuthn; browser/custom-domain strategy remains an open security decision |
 | Authorization | Laravel Policies + Role-based gates |
-| Tenant isolation | Automatic Eloquent global scope |
+| Tenant isolation | Validated tenant context + policies + tenant-aware queries + database constraints; global scope is defense in depth |
 | Input validation | Laravel Form Requests (all endpoints) |
-| CSRF | Stateful routes use CSRF; API uses token auth |
+| CSRF | Protect browser stateful sessions with CSRF; apply the approved authentication model to other clients |
 | SQL injection | Eloquent ORM (parameterized) |
 | Rate limiting | Nginx + Laravel throttle middleware |
-| Payment webhooks | Signature verification (Click/Payme specs) |
-| Video access | Signed time-limited tokens, server-side validation |
+| Payment webhooks | Current provider-protocol validation + transactional idempotency |
+| Video access | Time-limited playback sessions validated by backend/CDN |
 | Audit | Immutable audit log, every sensitive action |

@@ -1,6 +1,6 @@
 # EDUVERSE SaaS — Project Overview
 
-> **Status:** Phase 0 audit complete; Phase 1 findings and preliminary architecture drafted — awaiting approval
+> **Status:** Phase 0 complete; Phase 1 requirements approved 2026-11-25; Phase 2 architecture draft ready for review
 > **Date:** 2026-11-25
 > **Author:** Principal Architecture Team
 
@@ -119,8 +119,8 @@ Two independent application repositories are planned. The currently configured r
 | Phase | Title | Status |
 |---|---|---|
 | 0 | Read-only environment audit | ✅ Findings documented; Composer/framework compatibility remains unverified |
-| 1 | Requirements analysis and open business decisions | ✅ Draft findings documented; approval pending |
-| 2 | Component architecture and module boundaries | 📝 Preliminary draft supplied for review; not approved |
+| 1 | Requirements analysis and open business decisions | ✅ Findings approved 2026-11-25; individual open business decisions remain |
+| 2 | Component architecture and module boundaries | 📝 Component, backend, frontend, and module-boundary draft prepared; awaiting Phase 2 review |
 | 3 | Complete database ERD and migration-ready schema | 🔲 Pending approval and unresolved data/business decisions |
 | 4 | Security and authentication design | 📝 Preliminary draft; custom-domain/passkey/session decisions pending |
 | 5 | API contracts and OpenAPI | 📝 Initial endpoint catalog drafted; final OpenAPI pending |

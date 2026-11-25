@@ -1,7 +1,7 @@
 # EDUVERSE — Frontend Architecture
 
-> **Scope:** Initial design for the independent `eduverse-frontend` repository.
-> **Status:** Draft for review; no frontend project, packages, or API client have been created.
+> **Scope:** Phase 2 component boundaries for the independent `eduverse-frontend` repository.
+> **Status:** Architecture draft ready for review; no frontend project, packages, or API client have been created.
 
 ## 1. Goals and boundaries
 
@@ -49,6 +49,46 @@ src/
 ```
 
 Each feature owns its pages, feature-specific components, hooks, and API queries. A feature may depend on `shared/` and its own internal modules; it must not import another feature's private implementation. Shared UI components remain business-neutral. Cross-feature operations are composed at route/layout level or through an explicit shared contract.
+
+### Feature responsibility and trust boundary
+
+| Feature | Primary responsibility | Required authority |
+|---|---|---|
+| Public site | Platform information and public entry points | Public API fields only |
+| Marketplace | Search, catalog, course details, eligible reviews | Public publication state; authenticated actions remain backend-authorized |
+| Student | Enrollments, learning, assessments, certificates | Server-verified student membership and course access |
+| Teacher Studio | Instructor profile, authoring, learners | Server policy for instructor/course ownership |
+| Parent Portal | Linked children, progress, attendance, timetable | Server-verified guardian link and per-child policy |
+| Center Admin | Tenant settings, staff, courses, reports | Role in the server-resolved tenant |
+| Platform Admin | Platform operations, tenant oversight, plans | Explicit platform-level permission |
+| Payments | Checkout handoff, payment status, manual proof | Payer/finance policy; never treat browser return as settlement |
+| Analytics | Tenant/platform reporting views | Server-side report permission and tenant scope |
+
+### Frontend-to-backend component flow
+
+```mermaid
+flowchart LR
+    Browser[Browser]
+    Router[App shell and route layouts]
+    Features[Public, marketplace, student, teacher, parent, admin, payments, analytics features]
+    Shared[Shared UI, auth adapter, typed API client, query cache]
+    API[Laravel REST API /api/v1]
+    Context[Backend tenant resolution, authentication, policies]
+    Domain[Backend modules and application services]
+    DB[(MySQL)]
+    Providers[Payment, SMS, Telegram, video, storage providers]
+
+    Browser --> Router
+    Router --> Features
+    Features --> Shared
+    Shared --> API
+    API --> Context
+    Context --> Domain
+    Domain --> DB
+    Domain <--> Providers
+```
+
+The diagram is a logical boundary diagram, not a deployment topology. The browser does not call payment/SMS/video providers with server credentials and does not decide tenant authority or payment state.
 
 ## 4. Routing and authorization
 
@@ -124,4 +164,4 @@ Critical journeys include OTP/passkey sign-in, course discovery/enrollment, less
 2. Version the API contract independently from frontend releases.
 3. Generate or validate TypeScript API types from the approved OpenAPI description.
 4. Treat breaking contract changes as an API versioning decision; do not silently change a published v1 response.
-5. Add frontend package versions and CI only after architecture approval and repository creation.
+5. Add frontend package versions and CI only after this architecture and API contract are approved and the repository is ready.
