@@ -64,7 +64,7 @@ The PHP 8.3 and 8.4 CLI extension lists both include `bcmath`, `curl`, `fileinfo
 3. Decide whether local and CI should use MySQL 8.0 or 8.4; test migrations against the same major line planned for production.
 4. Start OpenServer services manually when needed and verify the PHP web SAPI separately from CLI.
 5. Create or identify a dedicated development database only after architecture approval; do not point test runs at production data.
-6. Create the separate frontend repository only after repository ownership and contract publishing are agreed.
+6. Keep frontend and backend scaffolds in the existing monorepo; finalize API-contract publishing and ownership before implementing integration.
 7. Keep raw video and encoded HLS assets in external object storage/CDN, not the local development disks.
 
 No commands in this audit installed software, started services, edited PATH, created a database, contacted the configured Git remote, or changed application files.

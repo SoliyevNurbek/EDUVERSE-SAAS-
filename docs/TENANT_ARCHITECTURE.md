@@ -1,6 +1,6 @@
 # EDUVERSE — Tenant Architecture
 
-> **Scope:** Initial shared-database tenancy proposal | **Status:** Draft for review; routing and isolation decisions need approval
+> **Scope:** Shared-database tenancy proposal | **Status:** Architecture baseline approved to proceed; detailed schema and implementation remain gated
 
 ---
 
@@ -26,7 +26,7 @@ Validated Host/path → TenantResolutionMiddleware → TenantContextService → 
 
 Resolution order:
 1. Normalize and validate the host using configured trusted-proxy/host rules.
-2. Resolve a verified exact host mapping in `tenant_domains`; for the approved path mode, resolve `/t/{slug}/...` against the same tenant registry.
+2. Resolve a verified exact host mapping in `tenant_domains`; for path mode, resolve the allowlisted host and normalized path slug through `tenant_path_routes`.
 3. Reject unknown, unverified, ambiguous, or suspended tenant contexts as defined by policy.
 4. Set immutable request-scoped tenant context for the request.
 5. Apply tenant-aware authorization and query constraints; use database constraints as a second boundary.
@@ -191,10 +191,9 @@ Each tenant can customize:
 - Logo
 - Favicon
 - Primary + secondary colors
-- Custom CSS (sanitized)
 - Custom subdomain
 
-Branding is loaded once per request and cached in Redis (key: `tenant.branding.{tenant_id}`, TTL 1 hour). Cleared on update.
+Branding uses allowlisted logo/favicon assets and color values only; arbitrary CSS is not accepted. Cache implementation and TTL are deployment choices and must be invalidated on update.
 
 ---
 

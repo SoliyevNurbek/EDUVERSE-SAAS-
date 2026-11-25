@@ -16,10 +16,27 @@
 **Rationale:**
 - Single deployment unit reduces DevOps complexity
 - ACID transactions across modules without distributed saga patterns
-- Developer experience: one backend deployment unit and one backend test suite; the frontend remains a separate repository
+- Developer experience: one backend deployment unit and one backend test suite; the frontend is separately built from its own directory in the same repository
 - Module boundaries can be extracted to microservices later if needed (e.g., Video Processing)
 
 **Consequences:** Must enforce module boundaries through conventions and code review, not runtime isolation.
+
+---
+
+## ADR-008: Keep frontend, backend, and documentation in the existing monorepo
+
+**Status:** Accepted
+
+**Context:** The user directed that the frontend and backend scaffolds be pushed to the already-cloned `SoliyevNurbek/EDUVERSE-SAAS-` repository instead of creating additional GitHub repositories.
+
+**Decision:** Keep `docs/`, `eduverse-frontend/`, and `eduverse-backend/` in the existing repository. Preserve API, runtime, and domain boundaries between the applications; do not merge frontend business code into Laravel or backend domain logic into React.
+
+**Rationale:**
+- Matches the user's explicit repository and push instruction
+- Keeps architecture, API contracts, and both application scaffolds versioned together
+- Avoids creating unrequested GitHub repositories
+
+**Consequences:** Frontend/backend releases and CI must remain independently buildable within the monorepo. The GitHub repository must be made private before source files are pushed. This repository decision does not approve the pending database schema, authentication decisions, or production business logic.
 
 ---
 

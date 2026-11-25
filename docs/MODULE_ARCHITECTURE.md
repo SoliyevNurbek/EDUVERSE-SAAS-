@@ -1,6 +1,6 @@
 # EDUVERSE — Module Architecture
 
-> **Scope:** Phase 2 boundaries and module inventory | **Status:** Architecture draft ready for review; implementation approval is separate
+> **Scope:** Phase 2 boundaries and module inventory | **Status:** Approved to continue design; implementation remains gated by completion and approval of Phases 3–6
 
 ---
 
@@ -121,12 +121,12 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | Item | Detail |
 |---|---|
 | **Models** | `User`, `PhoneVerification`, `WebAuthnCredential`, `UserDevice`, `LoginSession` |
-| **Tables** | `users`, `phone_verifications`, `webauthn_credentials`, `user_devices`, `login_sessions` |
+| **Tables** | `users`, `phone_verifications`, `webauthn_challenges`, `webauthn_credentials`, `user_devices`, `login_sessions` |
 | **Services** | `OtpService`, `WebAuthnService`, `PasskeyService`, `SessionService`, `RecoveryService` |
 | **Controllers** | `AuthController`, `OtpController`, `PasskeyController`, `SessionController` |
 | **Events** | `UserRegistered`, `UserLoggedIn`, `DeviceAdded`, `DeviceRevoked`, `AccountRecovered` |
 | **Jobs** | `SendOtpSms` |
-| **API** | `POST /auth/register`, `POST /auth/otp/send`, `POST /auth/otp/verify`, `POST /auth/passkey/register`, `POST /auth/passkey/authenticate`, `POST /auth/logout`, `GET /auth/devices`, `DELETE /auth/devices/{id}` |
+| **API** | OTP/passkey registration, authentication, and recovery endpoints; `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `DELETE /auth/sessions`, `GET /auth/passkeys`, `DELETE /auth/passkeys/{id}` |
 | **Dependencies** | Shared; OTP delivery is requested asynchronously through a notification contract |
 | **Tests** | OTP flow, WebAuthn registration/assertion, device revocation, session expiry, recovery |
 
@@ -139,11 +139,11 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | Item | Detail |
 |---|---|
 | **Models** | `Role`, `Permission`, `UserTenantRole`, `RolePermission` |
-| **Tables** | `roles`, `permissions`, `role_permissions`, `user_tenant_roles` |
+| **Tables** | `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_platform_roles` |
 | **Services** | `RoleService`, `PermissionService`, `AccessGate` |
 | **Policies** | Per-module resource policies (e.g. `CoursePolicy`, `PaymentPolicy`) |
 | **Events** | `RoleAssigned`, `RoleRevoked`, `PermissionChanged` |
-| **API** | `GET /admin/roles`, `POST /admin/roles`, `PUT /admin/roles/{id}`, `POST /admin/users/{id}/roles` |
+| **API** | `GET /access/roles`, `POST /tenant/members/{id}/roles`, `DELETE /tenant/members/{id}/roles/{role_id}` |
 | **Dependencies** | Identity, Tenancy |
 | **Tests** | Role inheritance, cross-tenant isolation, permission boundary |
 
@@ -160,7 +160,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Services** | `TenantService`, `TenantContextService`, `TenantProvisioningService`, `FeatureFlagService` |
 | **Middleware** | `TenantResolutionMiddleware`, `EnforceTenantIsolation` |
 | **Events** | `TenantCreated`, `TenantSuspended`, `TenantActivated` |
-| **API** | `POST /platform/tenants`, `GET /platform/tenants/{slug}`, `PUT /tenant/settings`, `GET /tenant/branding` |
+| **API** | `POST /platform/tenants`, `GET /platform/tenants/{id}`, `GET /tenant/settings`, `PUT /tenant/settings`, `GET /tenant/branding` |
 | **Dependencies** | Identity, Shared; domain resolution and subscription changes integrate through published contracts/events |
 | **Tests** | Cross-tenant data isolation (automated), context injection, feature flag gating |
 
@@ -173,10 +173,10 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | Item | Detail |
 |---|---|
 | **Models** | `TenantDomain` |
-| **Tables** | `tenant_domains` |
+| **Tables** | `tenant_domains`, `tenant_path_routes`, `tenant_verifications` |
 | **Services** | `DomainResolutionService`, `DomainVerificationService` |
 | **Events** | `CustomDomainAdded`, `DomainVerified`, `DomainRemoved` |
-| **API** | `GET /tenant/domains`, `POST /tenant/domains`, `POST /tenant/domains/{id}/verify`, `DELETE /tenant/domains/{id}` |
+| **API** | `GET /tenant/domains`, `POST /tenant/domains`, `POST /tenant/domains/{id}/verify`, `DELETE /tenant/domains/{id}`, `POST /tenant/path-routes`, `POST /tenant/verifications` |
 | **Dependencies** | Tenancy |
 | **Tests** | Domain resolution accuracy, subdomain isolation, custom domain verification |
 
@@ -193,7 +193,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Services** | `SearchService`, `CategoryService`, `ReviewService` |
 | **Controllers** | `MarketplaceController`, `SearchController`, `ReviewController` |
 | **Events** | `ReviewPosted`, `ReviewModerated` |
-| **API** | `GET /marketplace/courses`, `GET /marketplace/courses/{slug}`, `GET /marketplace/categories`, `GET /marketplace/search`, `POST /courses/{id}/reviews` |
+| **API** | `GET /marketplace/courses`, `GET /marketplace/courses/{id}`, `GET /marketplace/categories`, `POST /courses/{id}/reviews` |
 | **Dependencies** | Course Management, Tenancy, Access Control |
 | **Tests** | Search relevance, tenant-scoped results, review moderation |
 
@@ -209,7 +209,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Tables** | `instructors`, `instructor_profiles`, `instructor_verifications` |
 | **Services** | `InstructorService`, `InstructorVerificationService` |
 | **Events** | `InstructorApproved`, `InstructorSuspended`, `PayoutRequested` |
-| **API** | `GET /instructor/profile`, `PUT /instructor/profile`, `GET /instructor/earnings`, `POST /instructor/payout-request` |
+| **API** | `GET /instructor/profile`, `PUT /instructor/profile`, `GET /instructor/payout-account`, `PUT /instructor/payout-account`, `GET /instructor/earnings` |
 | **Dependencies** | Identity, Access Control, Tenancy; publishes instructor/payout events |
 | **Tests** | Verification flow, payout eligibility rules |
 
@@ -226,7 +226,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Services** | `CourseService`, `LessonService`, `EnrollmentService`, `PublishingService` |
 | **Policies** | `CoursePolicy`, `LessonPolicy`, `EnrollmentPolicy` |
 | **Events** | `CoursePublished`, `CourseUnpublished`, `StudentEnrolled`, `StudentUnenrolled` |
-| **API** | `GET /courses`, `POST /courses`, `PUT /courses/{id}`, `POST /courses/{id}/publish`, `GET /courses/{id}/sections`, `POST /sections/{id}/lessons`, `POST /courses/{id}/enroll` |
+| **API** | `POST /courses`, `PATCH /courses/{id}`, `GET /courses/{id}/sections`, `POST /courses/{id}/sections`, `POST /sections/{id}/lessons`, `PATCH /lessons/{id}`, `POST /courses/{id}/publish`, `POST /courses/{id}/archive`, `POST /courses/{id}/enrollments` |
 | **Dependencies** | Instructor Management, Access Control, File Management |
 | **Tests** | Publishing validation, enrollment gating, lesson access control |
 
@@ -243,7 +243,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Services** | `ProgressService`, `CertificateService`, `LearningHistoryService` |
 | **Events** | `LessonCompleted`, `CourseCompleted`, `CertificateIssued` |
 | **Jobs** | `GenerateCertificate` |
-| **API** | `POST /lessons/{id}/progress`, `GET /student/progress`, `GET /student/certificates`, `GET /certificates/{uuid}/verify` |
+| **API** | `POST /lessons/{id}/progress`, `GET /student/certificates`, `GET /certificates/{id}/verify` |
 | **Dependencies** | Course Management, Access Control; consumes assessment outcomes through a published contract/event |
 | **Tests** | Progress persistence, completion criteria, certificate generation, public verification |
 
@@ -261,7 +261,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Contracts** | `VideoProviderInterface` |
 | **Jobs** | `ProcessVideoUpload`, `EncodeVideoToHls`, `PushVideoToCdn` |
 | **Events** | `VideoUploaded`, `VideoProcessingComplete`, `VideoProcessingFailed` |
-| **API** | `POST /videos/upload`, `GET /videos/{id}/playback-token`, `GET /videos/{id}/status`, `DELETE /videos/{id}` |
+| **API** | `POST /videos`, `GET /videos/{id}`, `POST /videos/{id}/playback-sessions` |
 | **Dependencies** | File Management, Course Management |
 | **Tests** | Token expiry enforcement, provider switching, access log completeness |
 
@@ -274,10 +274,10 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | Item | Detail |
 |---|---|
 | **Models** | `Assessment`, `AssessmentQuestion`, `AssessmentSubmission`, `SubmissionAnswer`, `Homework`, `HomeworkSubmission` |
-| **Tables** | `assessments`, `assessment_questions`, `assessment_submissions`, `submission_answers`, `homeworks`, `homework_submissions` |
+| **Tables** | `assessments`, `assessment_questions`, `assessment_submissions`, `submission_answers`, `homeworks`, `homework_submissions`, `homework_submission_files` |
 | **Services** | `AssessmentService`, `GradingService`, `HomeworkService` |
 | **Events** | `AssessmentSubmitted`, `AssessmentGraded`, `HomeworkSubmitted`, `HomeworkGraded` |
-| **API** | `GET /lessons/{id}/assessments`, `POST /assessments/{id}/submit`, `GET /submissions/{id}/results`, `POST /homeworks`, `POST /homeworks/{id}/submit` |
+| **API** | `GET /lessons/{id}/assessments`, `POST /lessons/{id}/assessments`, `PATCH /assessments/{id}`, `POST /assessments/{id}/submissions`, `GET /submissions/{id}`, `POST /submissions/{id}/grade`, `POST /homeworks`, `POST /homeworks/{id}/submissions`, `POST /homework-submissions/{id}/grade` |
 | **Dependencies** | Course Management, Access Control |
 | **Tests** | Grading accuracy, deadline enforcement, re-attempt logic |
 
@@ -290,11 +290,11 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | Item | Detail |
 |---|---|
 | **Models** | `ParentProfile`, `ParentChildLink` |
-| **Tables** | `parent_profiles`, `parent_child_links` |
+| **Tables** | `parent_profiles`, `parent_child_links`, `parent_link_tokens` |
 | **Services** | `ParentDashboardService`, `WeeklyReportService`, `ChildProgressService` |
 | **Events** | `ParentLinked`, `ParentUnlinked` |
 | **Jobs** | `GenerateWeeklyParentReport` |
-| **API** | `GET /parent/children`, `POST /parent/children/link`, `GET /parent/children/{id}/progress`, `GET /parent/children/{id}/attendance`, `GET /parent/children/{id}/results` |
+| **API** | `GET /parent/children`, `POST /parent/children/link-requests`, `GET /parent/children/{id}/progress`, `GET /parent/children/{id}/attendance`, `GET /parent/children/{id}/results`, `GET /parent/children/{id}/timetable` |
 | **Dependencies** | Identity, Access Control; reads approved summaries/events from Learning, Assessment, Attendance, and Scheduling |
 | **Tests** | Link verification, data isolation (parent sees only own children), report accuracy |
 
@@ -310,7 +310,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Tables** | `attendance_sessions`, `attendance_records` |
 | **Services** | `AttendanceService`, `AbsenceAlertService` |
 | **Events** | `AttendanceMarked`, `StudentAbsent` |
-| **API** | `POST /sessions/{id}/attendance`, `GET /students/{id}/attendance`, `GET /sessions/{id}/attendance` |
+| **API** | `POST /schedule-sessions/{id}/attendance`, `GET /students/{id}/attendance` |
 | **Dependencies** | Scheduling, Access Control; publishes attendance events for downstream consumers |
 | **Tests** | Duplicate prevention, absence alert triggering, teacher-only marking |
 
@@ -327,7 +327,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Services** | `ScheduleService`, `TimetableService`, `ReminderService` |
 | **Events** | `SessionScheduled`, `SessionCancelled`, `SessionRescheduled` |
 | **Jobs** | `SendLessonReminder` |
-| **API** | `GET /schedules`, `POST /schedules`, `PUT /schedules/{id}`, `GET /student/timetable`, `GET /teacher/timetable` |
+| **API** | `GET /schedules`, `POST /schedules`, `GET /student/timetable`, `GET /teacher/timetable` |
 | **Dependencies** | Tenancy, Access Control; publishes schedule events for downstream consumers |
 | **Tests** | Conflict detection, reminder scheduling accuracy, timezone handling |
 
@@ -340,12 +340,12 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | Item | Detail |
 |---|---|
 | **Models** | `PaymentIntent`, `Payment`, `PaymentTransaction`, `Refund`, `PaymentWebhookLog` |
-| **Tables** | `payment_intents`, `payments`, `payment_transactions`, `refunds`, `payment_webhook_logs` |
+| **Tables** | `payment_intents`, `payments`, `payment_transactions`, `payment_webhook_logs`, `refunds`, `manual_payment_proofs`, `idempotency_records` |
 | **Services** | `PaymentService`, `ClickProvider`, `PaymeProvider`, `ManualProvider`, `RefundService`, `WebhookVerificationService` |
 | **Contracts** | `PaymentProviderInterface` |
 | **Events** | `PaymentInitiated`, `PaymentCompleted`, `PaymentFailed`, `RefundRequested`, `RefundProcessed` |
 | **Jobs** | `ProcessPaymentWebhook`, `RetryFailedPayment` |
-| **API** | `POST /payments/intent`, `POST /payments/click/webhook`, `POST /payments/payme/webhook`, `POST /payments/manual/confirm`, `POST /payments/{id}/refund`, `GET /payments/history` |
+| **API** | `POST /payment-intents`, `POST /webhooks/click`, `POST /webhooks/payme`, `POST /manual-payment-proofs`, `POST /platform/manual-payment-proofs/{id}/confirm`, `POST /payments/{id}/refunds`, `GET /payments` |
 | **Dependencies** | Identity, Tenancy, Access Control; publishes verified payment events |
 | **Tests** | Webhook signature validation, idempotency, duplicate prevention, refund flow |
 
@@ -358,11 +358,11 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | Item | Detail |
 |---|---|
 | **Models** | `Plan`, `PlanFeature`, `TenantSubscription`, `SubscriptionRenewal` |
-| **Tables** | `plans`, `plan_features`, `tenant_subscriptions`, `subscription_renewals` |
+| **Tables** | `plans`, `currencies`, `plan_prices`, `plan_features`, `tenant_subscriptions`, `subscription_renewals`, `tenant_feature_flags` |
 | **Services** | `SubscriptionService`, `PlanLimitService`, `EntitlementService` |
 | **Events** | `SubscriptionCreated`, `SubscriptionRenewed`, `SubscriptionExpired`, `SubscriptionCancelled` |
 | **Jobs** | `RenewSubscription`, `NotifyExpiringSubscriptions` |
-| **API** | `GET /platform/plans`, `POST /tenant/subscribe`, `GET /tenant/subscription`, `POST /tenant/subscription/cancel` |
+| **API** | `GET /tenant/plans`, `POST /tenant/subscription-intents`, `GET /tenant/subscription` |
 | **Dependencies** | Payments, Tenancy |
 | **Tests** | Plan limit enforcement, renewal job accuracy, downgrade behavior |
 
@@ -374,11 +374,11 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 
 | Item | Detail |
 |---|---|
-| **Models** | `CommissionRule`, `InstructorEarning`, `PayoutBatch`, `FinancialLedgerEntry` |
-| **Tables** | `commission_rules`, `instructor_earnings`, `payout_batches`, `financial_ledger` |
+| **Models** | `CommissionRule`, `InstructorPayoutAccount`, `InstructorEarning`, `PayoutBatch`, `LedgerAccount`, `LedgerTransaction`, `LedgerEntry` |
+| **Tables** | `commission_rules`, `instructor_payout_accounts`, `instructor_earnings`, `payout_batches`, `payout_batch_items`, `ledger_accounts`, `ledger_transactions`, `ledger_entries` |
 | **Services** | `CommissionService`, `PayoutService`, `LedgerService` |
 | **Events** | `CommissionCalculated`, `PayoutBatchCreated`, `PayoutProcessed` |
-| **API** | `GET /admin/finance/ledger`, `GET /admin/finance/payouts`, `POST /admin/finance/payouts/{id}/process`, `GET /instructor/earnings` |
+| **API** | `GET /finance/payouts`, `POST /finance/payouts/{id}/process`, `GET /instructor/earnings` |
 | **Dependencies** | Payments, Instructor Management |
 | **Tests** | Commission calculation accuracy, ledger balance, payout reconciliation |
 
@@ -391,11 +391,11 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | Item | Detail |
 |---|---|
 | **Models** | `TelegramAccount`, `TelegramLinkToken`, `TelegramMessage` |
-| **Tables** | `telegram_accounts`, `telegram_link_tokens`, `telegram_messages` |
+| **Tables** | `telegram_accounts`, `telegram_link_tokens`, `telegram_messages`, `outbox_messages` |
 | **Services** | `TelegramBotService`, `TelegramLinkService`, `TelegramNotificationService` |
 | **Events** | `TelegramAccountLinked`, `TelegramMessageSent`, `TelegramMessageFailed` |
 | **Jobs** | `SendTelegramNotification`, `RetryFailedTelegramMessage` |
-| **API** | `POST /telegram/link/generate`, `GET /telegram/status`, `POST /telegram/unlink`, `POST /telegram/webhook` |
+| **API** | `POST /telegram/link-tokens`, `GET /telegram/account`, `DELETE /telegram/account`, `POST /webhooks/telegram` |
 | **Dependencies** | Identity; account linking emits events consumed by notification workflows |
 | **Tests** | Link token expiry, duplicate send prevention, delivery log completeness |
 
@@ -413,7 +413,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Contracts** | `NotificationChannelInterface` |
 | **Events** | `NotificationSent`, `NotificationFailed` |
 | **Jobs** | `DispatchNotification` |
-| **API** | `GET /notifications`, `POST /notifications/{id}/read`, `GET /notifications/preferences`, `PUT /notifications/preferences` |
+| **API** | `GET /notifications`, `PATCH /notifications/{id}`, `GET /notification-preferences`, `PUT /notification-preferences` |
 | **Dependencies** | Telegram delivery contract |
 | **Tests** | Channel routing, preference respect, retry behavior, idempotency |
 
@@ -429,7 +429,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Tables** | `analytics_events`, `daily_metric_snapshots` |
 | **Services** | `AnalyticsIngestionService`, `AnalyticsQueryService`, `ReportBuilderService` |
 | **Jobs** | `AggregateMetrics` |
-| **API** | `GET /analytics/overview`, `GET /analytics/revenue`, `GET /analytics/students`, `GET /analytics/courses/{id}` |
+| **API** | `GET /analytics/overview` |
 | **Dependencies** | Published domain-event contracts and tenant-scoped read models |
 | **Tests** | Metric aggregation accuracy, tenant data isolation |
 
@@ -445,7 +445,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Tables** | `audit_logs` |
 | **Services** | `AuditService` |
 | **Listeners** | Subscribes to all sensitive events platform-wide |
-| **API** | `GET /admin/audit-logs` (platform admin only) |
+| **API** | `GET /platform/audit-logs`, `GET /tenant/audit-logs` |
 | **Dependencies** | Shared event bus |
 | **Tests** | Log immutability, completeness across all recorded actions |
 
@@ -462,7 +462,7 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Services** | `FileStorageService`, `FileAccessService`, `FileCleanupService` |
 | **Contracts** | `StorageDriverInterface` |
 | **Jobs** | `ProcessFileUpload`, `CleanOrphanedFiles` |
-| **API** | `POST /files/upload`, `GET /files/{uuid}`, `DELETE /files/{uuid}` |
+| **API** | `POST /files/upload`, `GET /files/{id}`, `DELETE /files/{id}` |
 | **Dependencies** | Shared, Tenancy, Access Control; offers file-storage/access contracts to other modules |
 | **Tests** | Storage driver switching, access permission enforcement, cleanup |
 
@@ -477,6 +477,6 @@ Solid arrows mean the target consumes a published contract owned by the source. 
 | **Models** | `SystemConfig`, `FeatureFlag` |
 | **Tables** | `system_configs`, `feature_flags` |
 | **Services** | `ConfigService`, `FeatureFlagService` |
-| **API** | `GET /admin/config`, `PUT /admin/config`, `GET /admin/features`, `PUT /admin/features/{key}` |
+| **API** | `GET /platform/configuration`, `PATCH /platform/configuration/{key}` |
 | **Dependencies** | Shared; publishes configuration/feature-flag contracts |
 | **Tests** | Config hierarchy (global vs tenant override), feature flag effects |

@@ -1,6 +1,6 @@
 # EDUVERSE — Payment Architecture
 
-> **Scope:** Initial payment/billing architecture | **Status:** Draft for review; provider and financial rules are not approved
+> **Scope:** Payment, billing, and finance architecture | **Status:** Phase 4/5 security and contract draft; provider and financial rules remain unapproved
 
 ---
 
@@ -8,7 +8,7 @@
 
 | Flow | Purpose | Models |
 |---|---|---|
-| **A. Marketplace Payments** | Students pay for courses | `payment_intents`, `payments`, `instructor_earnings`, `financial_ledger` |
+| **A. Marketplace Payments** | Students pay for courses | `payment_intents`, `payments`, `instructor_earnings`, `ledger_transactions`, `ledger_entries` |
 | **B. SaaS Billing** | Tenants pay platform subscription | `tenant_subscriptions`, `subscription_renewals`, `payments` |
 
 Both flows share the same payment provider infrastructure but have separate business logic.
@@ -20,7 +20,7 @@ Both flows share the same payment provider infrastructure but have separate busi
 ```php
 interface PaymentProviderInterface
 {
-    public function createIntent(PaymentIntentDTO $dto): PaymentIntentResult;
+    public function createPaymentAttempt(PaymentIntentDTO $dto): PaymentAttemptResult;
     public function verifyWebhook(Request $request): bool;
     public function parseWebhookEvent(Request $request): PaymentWebhookEvent;
     public function refund(Payment $payment, Money $amount): RefundResult;
@@ -39,10 +39,10 @@ Implementations:
 
 ```
 Flow:
-1. Backend creates PaymentIntent { provider: 'click', amount, currency }
+1. Backend creates a server-priced PaymentIntent and a Click Payment attempt; amount/currency are not accepted from the client
 2. Frontend redirects to Click payment page with generated click_trans_id
 3. Click processes payment
-4. Click calls our webhook: POST /api/v1/payments/click/webhook
+4. Click calls our webhook: POST /api/v1/webhooks/click
    - Two-step: PREPARE → COMPLETE
    Step 1 (PREPARE):
      - Verify the current Click-specified signature and request fields against the official merchant integration specification
@@ -56,7 +56,7 @@ Flow:
 
 Security:
   - Validate PREPARE before COMPLETE; confirm field ordering, digest construction, response codes, and retry semantics from the applicable Click contract before implementation
-  - Store raw webhook payload in payment_webhook_logs
+  - Store the provider event ID, payload digest, and only an approved sanitized payload in payment_webhook_logs; never retain unrestricted raw payloads or secrets
   - Idempotency: skip if already processed
   - Validate amount matches PaymentIntent exactly
 ```
@@ -67,9 +67,9 @@ Security:
 
 ```
 Flow:
-1. Backend creates PaymentIntent { provider: 'payme', amount }
+1. Backend creates a server-priced PaymentIntent and a Payme Payment attempt; amount/currency are not accepted from the client
 2. Frontend redirects to Payme checkout
-3. Payme calls our JSON-RPC webhook: POST /api/v1/payments/payme/webhook
+3. Payme calls our JSON-RPC webhook: POST /api/v1/webhooks/payme
    Methods handled:
    - CheckPerformTransaction: validate order exists and amount is correct
    - CreateTransaction: create/return transaction record
@@ -91,18 +91,18 @@ Security:
 ```
 Flow:
 1. Student initiates manual payment
-   POST /api/v1/payments/manual/initiate
+   POST /api/v1/payment-intents
    - Returns bank account details + reference code
 2. Student makes bank transfer / card payment offline
-3. Student uploads proof: POST /api/v1/payments/manual/upload-proof
+3. Student uploads proof: POST /api/v1/manual-payment-proofs
    - Uploads receipt image → file_assets
-4. Admin reviews: GET /api/v1/admin/payments/manual/pending
-5. Admin confirms: POST /api/v1/admin/payments/manual/{id}/confirm
+4. Authorized finance reviewer lists pending proofs through the finance-scoped API
+5. Authorized finance reviewer confirms: POST /api/v1/platform/manual-payment-proofs/{id}/confirm
    - Only authorized admin can confirm
    - PaymentCompleted event fired
    - Course access activated
    OR
-   Admin rejects: POST /api/v1/admin/payments/manual/{id}/reject
+   Reviewer rejects: POST /api/v1/platform/manual-payment-proofs/{id}/reject
    - Reason stored
    - Student notified
 ```
@@ -115,12 +115,12 @@ Flow:
 When a course payment is completed:
 
 1. Payment record finalized { status: 'completed' }
-2. CommissionService calculates split:
+2. CommissionService calculates split using the effective basis-point rule:
    - Look up CommissionRule for tenant (or use platform default)
-   - platform_share = amount * platform_rate
-   - instructor_share = amount * instructor_rate
+   - platform_share = amount_minor * platform_rate_basis_points / 10000 (with approved rounding)
+   - instructor_share = gross_minor - platform_share, less any separately approved fees/taxes
 3. InstructorEarning record created { gross: amount, commission: platform_share, net: instructor_share }
-4. Immutable financial ledger entries are appended:
+4. Immutable `ledger_transactions` and `ledger_entries` are appended:
    - balanced entries representing funds received, instructor payable, and platform commission
 5. Payout is NOT instant — batched for manual or scheduled processing
 ```
@@ -130,8 +130,8 @@ When a course payment is completed:
 ## 7. Refund Flow
 
 ```
-1. POST /api/v1/payments/{id}/refund
-   - Authorized: platform_admin, tenant_admin
+1. POST /api/v1/payments/{id}/refunds
+   - Authorized: finance permission under the approved platform/tenant ownership policy
    - Request includes: amount (partial or full), reason
 2. RefundService:
    - Validates payment is in refundable window
@@ -167,19 +167,17 @@ Provider delivery is generally at-least-once. The objective is one business effe
 ## 9. Subscription Billing
 
 ```
-Tenant Subscription Lifecycle:
+Tenant Subscription Lifecycle (illustrative; grace periods, renewal timing, and default-plan behavior are not approved):
 
-1. Tenant selects plan → POST /api/v1/tenant/subscribe { plan_id }
+1. Tenant selects plan → POST /api/v1/tenant/subscription-intents { plan_uuid, billing_period }
 2. PaymentIntent created for subscription amount
 3. Payment completed via standard flow
 4. SubscriptionCreated event:
-   - TenantSubscription { status: active, expires_at: now+30days }
+   - TenantSubscription is activated only after verified payment; exact period and status transitions follow the approved contract
    - Feature entitlements activated
-5. Cron job: 3 days before expiry → NotifyExpiringSubscription
-6. Cron job: on expiry date → attempt auto-renewal
-   - If payment succeeds: SubscriptionRenewed, expires_at extended
-   - If payment fails: 3-day grace period, then SubscriptionExpired
-7. On expiry: tenant features downgraded to free tier limits
+5. Scheduled job may notify before expiry according to an approved schedule
+6. Renewal requires an approved provider flow and idempotent payment attempt
+7. Grace period, cancellation, and post-expiry entitlements are business decisions; do not silently downgrade or auto-charge
 ```
 
 ---

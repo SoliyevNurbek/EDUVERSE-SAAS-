@@ -61,7 +61,7 @@ test_parent_cannot_see_children_in_other_tenant()
 test_assessment_results_scoped_to_tenant()
 test_analytics_data_scoped_to_tenant()
 test_admin_cannot_query_other_tenant_users()
-test_financial_ledger_scoped_to_tenant()
+test_ledger_entries_scoped_to_tenant()
 ```
 
 ### Payments

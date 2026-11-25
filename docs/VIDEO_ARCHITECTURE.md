@@ -1,6 +1,6 @@
 # EDUVERSE — Video Architecture
 
-> **Scope:** Initial provider-independent video design | **Status:** Draft for review; CDN/encoder not selected
+> **Scope:** Provider-independent video design | **Status:** Phase 3/4 draft; CDN/encoder and retention decisions remain open
 
 ---
 
@@ -72,9 +72,9 @@ The `VideoProviderFactory` resolves the correct provider based on `VideoAsset::p
 Upload → Storage → Processing Queue → HLS Encoding → CDN Push → Ready
 
 Step 1: UPLOAD
-  POST /api/v1/videos/upload
-  - Multipart upload accepted by backend
-  - Stored temporarily in local/S3 storage
+  POST /api/v1/videos
+  - Authorized upload is initialized through the backend; multipart or direct-to-private-storage upload depends on the selected storage provider
+  - Source is stored privately and quarantined until the approved validation/scanning workflow completes
   - VideoAsset record created { status: 'pending' }
 
 Step 2: QUEUE
@@ -90,8 +90,8 @@ Step 3: ENCODE
 
 Step 4: CDN PUSH
   - PushVideoToCdn job:
-    - Uploads HLS segments to CDN origin
-    - Updates VideoAsset { status: 'ready', hls_playlist_url: '...', cdn_url: '...' }
+    - Publishes HLS segments to a private origin/CDN
+    - Updates VideoAsset status and private manifest storage reference; public URLs are not authorization
 
 Step 5: NOTIFICATION
   - VideoProcessingComplete event fired
@@ -134,10 +134,9 @@ Every playback attempt is logged:
 
 ```sql
 video_access_logs:
-  id, tenant_id, video_asset_id, user_id,
-  playback_session_id, ip_address, user_agent,
-  event_type ENUM('token_issued','playback_started','playback_ended','access_denied'),
-  created_at
+  id, tenant_id, video_asset_id, lesson_id, user_id,
+  playback_session_id, ip_address, user_agent_hash,
+  event_type, occurred_at
 ```
 
 ---
@@ -150,10 +149,9 @@ Client-side player fires events every 30 seconds:
   { watched_seconds: 450, completed: false }
 
 Server:
-  - Updates lesson_progress.watch_seconds
-  - If watch_seconds >= threshold (e.g., 80% of duration):
-    - Sets is_completed = true
-    - Fires LessonCompleted event
+  - Updates cumulative lesson_progress.watched_seconds and last_position_seconds
+  - Applies a server-owned completion rule; any threshold is configurable and must be approved
+  - Sets is_completed and fires LessonCompleted only after the rule is satisfied
 ```
 
 ---

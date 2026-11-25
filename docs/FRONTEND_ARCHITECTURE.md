@@ -1,13 +1,13 @@
 # EDUVERSE — Frontend Architecture
 
-> **Scope:** Phase 2 component boundaries for the independent `eduverse-frontend` repository.
-> **Status:** Architecture draft ready for review; no frontend project, packages, or API client have been created.
+> **Scope:** Phase 2 component boundaries for `eduverse-frontend/` in the `EDUVERSE-SAAS-` monorepo.
+> **Status:** Architecture draft; a React/Vite scaffold exists, while API integration and product workflows remain unimplemented.
 
 ## 1. Goals and boundaries
 
 The frontend is a responsive React single-page application (SPA) for public discovery and authenticated student, teacher, parent, center-admin, and platform-admin workflows. It consumes the backend's versioned REST API; it does not own business rules, tenant authorization, payment state, or identity verification.
 
-The frontend and backend remain separate GitHub repositories. The backend API contract is the source of truth; generated TypeScript types/client artifacts may be published for the frontend after the API contract is approved. Do not copy backend domain logic into the client.
+The frontend and backend are separate application directories in one GitHub repository. The backend API contract is the source of truth; generated TypeScript types/client artifacts may be shared after the API contract is approved. Do not copy backend domain logic into the client.
 
 ## 2. Proposed technology
 
@@ -20,7 +20,7 @@ The frontend and backend remain separate GitHub repositories. The backend API co
 | Server state | TanStack Query |
 | API | Typed REST client for `/api/v1/` |
 
-These are architectural selections, not verified installed versions. Choose and lock compatible package versions when the frontend repository is approved and created.
+The current scaffold resolves React 19.3.1, TypeScript 7.0.2, Vite 8.3.8, Tailwind CSS 4.3.5, React Router 8.5.3, and TanStack Query 5.108.4. Production compatibility and final API/authentication choices remain to be verified.
 
 ## 3. Feature boundaries
 
@@ -160,7 +160,7 @@ Critical journeys include OTP/passkey sign-in, course discovery/enrollment, less
 
 ## 10. Repository and contract governance
 
-1. Keep `eduverse-frontend` independent from the backend repository; do not overwrite or rename the current repository.
+1. Keep `eduverse-frontend/` and `eduverse-backend/` as separate application boundaries within the existing monorepo; do not create or overwrite another GitHub repository.
 2. Version the API contract independently from frontend releases.
 3. Generate or validate TypeScript API types from the approved OpenAPI description.
 4. Treat breaking contract changes as an API versioning decision; do not silently change a published v1 response.

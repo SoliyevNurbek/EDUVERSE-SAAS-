@@ -30,7 +30,7 @@
 
 The current C: and D: drives had about 9.1 GiB and 22.1 GiB free, respectively, at audit time. Keep video assets and large generated artifacts in object storage or another approved location.
 
-> **Do not run the setup snippets below until architecture approval, repository setup, and tool prerequisites are confirmed.** They are examples only; default credentials, OpenServer vhost directives, package names, and framework versions have not been verified.
+> **Status:** The monorepo and local frontend/backend scaffolds now exist. These snippets describe local scaffold startup only; they are not a production runbook. Do not run EDUVERSE migrations until the schema is approved.
 
 ### Local Backend Setup
 
@@ -38,38 +38,27 @@ The current C: and D: drives had about 9.1 GiB and 22.1 GiB free, respectively, 
 # 1. Set PHP in PATH for this session
 $env:PATH = "D:\OSPanel\modules\PHP-8.3;" + $env:PATH
 
-# 2. Create Laravel project
-cd D:\OSPanel\home
-composer create-project laravel/laravel eduverse-backend
-cd eduverse-backend
+# 2. Use the existing backend scaffold
+Set-Location D:\OSPanel\home\EDUVERSE-SAAS-\eduverse-backend
+composer install
 
 # 3. Configure .env
-copy .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 php artisan key:generate
 
-# 4. Database: create in OpenServer manager
-# DB: eduverse_local, user: root, no password (default OpenServer)
-
-# 5. Run migrations
-php artisan migrate
-
-# 6. Start queue worker
-php artisan queue:work --queue=default,notifications,payments
-
-# 7. Serve (or configure OpenServer vhost)
+# 4. Start the Laravel development server
 php artisan serve --port=8000
+
+# Do not run application migrations before schema approval.
+# Future queue workers run in a separate terminal after those workflows exist:
+# php artisan queue:work --queue=default,notifications,payments
 ```
 
 ### Local Frontend Setup
 
 ```powershell
-cd D:\OSPanel\home
-npm create vite@latest eduverse-frontend -- --template react-ts
-cd eduverse-frontend
-npm install
-npm install -D tailwindcss @tailwindcss/vite
-npm install @tanstack/react-query react-router-dom axios
-npx shadcn@latest init
+Set-Location D:\OSPanel\home\EDUVERSE-SAAS-\eduverse-frontend
+npm ci
 npm run dev
 ```
 

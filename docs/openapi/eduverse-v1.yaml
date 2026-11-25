@@ -1,0 +1,2259 @@
+openapi: 3.1.0
+info:
+  title: EDUVERSE API
+  version: 1.0.0-draft
+  summary: Draft versioned contract for the EDUVERSE platform
+  description: |
+    Review draft, not a deployed API contract. Provider webhook payloads, browser
+    session/custom-domain behavior, privacy consent, and remaining business rules
+    must be approved before implementation. Tenant context is resolved server-side
+    from a validated host or approved path; clients cannot choose tenant authority.
+servers:
+  - url: /api/v1
+    description: Relative API base path; deployment hostname is not selected
+security:
+  - sessionCookie: []
+  - bearerToken: []
+tags:
+  - name: Identity
+  - name: Tenancy
+  - name: Marketplace
+  - name: Learning
+  - name: Assessment
+  - name: Parent
+  - name: Scheduling
+  - name: Video and files
+  - name: Payments
+  - name: Notifications
+  - name: Analytics and administration
+paths:
+  /auth/otp/send:
+    post:
+      operationId: sendOtp
+      tags: [Identity]
+      security: []
+      summary: Request phone verification
+      description: Rate-limited; response must not disclose whether the phone belongs to an account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneRequest'
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/otp/verify:
+    post:
+      operationId: verifyOtp
+      tags: [Identity]
+      security: []
+      summary: Verify a one-time phone challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpVerificationRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /auth/passkeys/registration/options:
+    post:
+      operationId: getPasskeyRegistrationOptions
+      tags: [Identity]
+      summary: Start passkey registration for the authenticated user
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /auth/passkeys/registration/verify:
+    post:
+      operationId: verifyPasskeyRegistration
+      tags: [Identity]
+      summary: Verify and store a passkey credential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebAuthnResponse'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /auth/passkeys/authentication/options:
+    post:
+      operationId: getPasskeyAuthenticationOptions
+      tags: [Identity]
+      security: []
+      summary: Start passkey authentication
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/passkeys/authentication/verify:
+    post:
+      operationId: verifyPasskeyAuthentication
+      tags: [Identity]
+      security: []
+      summary: Verify a passkey assertion and establish an approved session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebAuthnResponse'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /auth/recovery/begin:
+    post:
+      operationId: beginAccountRecovery
+      tags: [Identity]
+      security: []
+      summary: Begin account recovery
+      description: Return a generic response regardless of account existence.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneRequest'
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/recovery/verify:
+    post:
+      operationId: verifyRecoveryChallenge
+      tags: [Identity]
+      security: []
+      summary: Verify recovery challenge and issue a one-time recovery capability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpVerificationRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /auth/recovery/complete:
+    post:
+      operationId: completeAccountRecovery
+      tags: [Identity]
+      security: []
+      summary: Complete recovery using a short-lived recovery capability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryCompletionRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /auth/sessions:
+    get:
+      operationId: listSessions
+      tags: [Identity]
+      summary: List the current user's sessions and devices
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+    delete:
+      operationId: revokeAllSessions
+      tags: [Identity]
+      summary: Revoke all sessions belonging to the current user
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+  /auth/sessions/{id}:
+    delete:
+      operationId: revokeSession
+      tags: [Identity]
+      summary: Revoke one session belonging to the current user
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /auth/passkeys:
+    get:
+      operationId: listPasskeys
+      tags: [Identity]
+      summary: List the current user's registered passkeys
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /auth/passkeys/{id}:
+    delete:
+      operationId: revokePasskey
+      tags: [Identity]
+      summary: Revoke one passkey belonging to the current user
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /access/roles:
+    get:
+      operationId: listRoles
+      tags: [Tenancy]
+      summary: List roles visible in the resolved tenant or platform scope
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /tenant/members/{id}/roles:
+    post:
+      operationId: assignTenantRole
+      tags: [Tenancy]
+      summary: Assign a role to a user in the resolved tenant
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantRoleAssignmentRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /tenant/members/{id}/roles/{role_id}:
+    delete:
+      operationId: revokeTenantRole
+      tags: [Tenancy]
+      summary: Revoke a user's role in the resolved tenant
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+        - name: role_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /platform/tenants:
+    post:
+      operationId: createTenant
+      tags: [Tenancy]
+      summary: Create a tenant
+      description: Platform permission required; tenant ownership is verified server-side.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantCreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /platform/tenants/{id}:
+    get:
+      operationId: getPlatformTenant
+      tags: [Tenancy]
+      summary: Read a tenant by public UUID
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tenant:
+    get:
+      operationId: getCurrentTenant
+      tags: [Tenancy]
+      security: []
+      summary: Read the public summary of the server-resolved tenant
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tenant/branding:
+    get:
+      operationId: getTenantBranding
+      tags: [Tenancy]
+      security: []
+      summary: Read public allowlisted branding for the resolved tenant
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /tenant/settings:
+    get:
+      operationId: getTenantSettings
+      tags: [Tenancy]
+      summary: Read allowlisted non-secret tenant settings
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+    put:
+      operationId: updateTenantSettings
+      tags: [Tenancy]
+      summary: Update validated settings for the resolved tenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantSettingsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /tenant/domains:
+    get:
+      operationId: listTenantDomains
+      tags: [Tenancy]
+      summary: List domains for the resolved tenant
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+    post:
+      operationId: addTenantDomain
+      tags: [Tenancy]
+      summary: Add a domain pending ownership verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /tenant/domains/{id}/verify:
+    post:
+      operationId: verifyTenantDomain
+      tags: [Tenancy]
+      summary: Verify ownership of a tenant domain
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /tenant/domains/{id}:
+    delete:
+      operationId: deleteTenantDomain
+      tags: [Tenancy]
+      summary: Disable a domain mapping for the resolved tenant
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /tenant/path-routes:
+    post:
+      operationId: addTenantPathRoute
+      tags: [Tenancy]
+      summary: Add a tenant path route on an allowlisted platform host
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PathRouteRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /tenant/path-routes/{id}:
+    delete:
+      operationId: deleteTenantPathRoute
+      tags: [Tenancy]
+      summary: Disable a path route belonging to the resolved tenant
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+  /tenant/verifications:
+    post:
+      operationId: submitTenantVerification
+      tags: [Tenancy]
+      summary: Submit tenant verification evidence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantVerificationRequest'
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /platform/tenant-verifications/{id}/approve:
+    post:
+      operationId: approveTenantVerification
+      tags: [Tenancy]
+      summary: Approve tenant verification with platform permission
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationDecision'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /platform/tenant-verifications/{id}/reject:
+    post:
+      operationId: rejectTenantVerification
+      tags: [Tenancy]
+      summary: Reject tenant verification with a validated reason
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualPaymentDecision'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /marketplace/courses:
+    get:
+      operationId: listMarketplaceCourses
+      tags: [Marketplace]
+      security: []
+      summary: Search published and discoverable courses
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: query
+          in: query
+          schema:
+            type: string
+            maxLength: 160
+        - name: category
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: subject
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /marketplace/courses/{id}:
+    get:
+      operationId: getMarketplaceCourse
+      tags: [Marketplace]
+      security: []
+      summary: Read a published course by public UUID
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /marketplace/categories:
+    get:
+      operationId: listMarketplaceCategories
+      tags: [Marketplace]
+      security: []
+      summary: List public course categories
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /instructor/profile:
+    get:
+      operationId: getInstructorProfile
+      tags: [Marketplace]
+      summary: Read the current instructor profile in tenant context
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+    put:
+      operationId: updateInstructorProfile
+      tags: [Marketplace]
+      summary: Update the current instructor profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstructorProfileRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /instructor/payout-account:
+    get:
+      operationId: getInstructorPayoutAccount
+      tags: [Payments]
+      summary: Read masked payout account state
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+    put:
+      operationId: updateInstructorPayoutAccount
+      tags: [Payments]
+      summary: Register a provider-issued payout account token
+      description: Raw card and bank credentials are not accepted or stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayoutAccountRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /courses:
+    post:
+      operationId: createCourse
+      tags: [Marketplace]
+      summary: Create a draft course in the resolved tenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseCreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /courses/{id}:
+    patch:
+      operationId: updateCourse
+      tags: [Marketplace]
+      summary: Update an authorized course in the resolved tenant
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseUpdateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /courses/{id}/publish:
+    post:
+      operationId: publishCourse
+      tags: [Marketplace]
+      summary: Publish an authorized course after server-side validation
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /courses/{id}/archive:
+    post:
+      operationId: archiveCourse
+      tags: [Marketplace]
+      summary: Archive an authorized course while preserving history
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /courses/{id}/sections:
+    get:
+      operationId: listCourseSections
+      tags: [Marketplace]
+      summary: List sections visible to the authorized course owner or learner
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+    post:
+      operationId: createCourseSection
+      tags: [Marketplace]
+      summary: Add a section to an authorized course
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SectionCreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /sections/{id}:
+    patch:
+      operationId: updateCourseSection
+      tags: [Marketplace]
+      summary: Update an authorized course section
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SectionUpdateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /sections/{id}/lessons:
+    post:
+      operationId: createLesson
+      tags: [Marketplace]
+      summary: Add a lesson to an authorized section
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonCreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /lessons/{id}:
+    patch:
+      operationId: updateLesson
+      tags: [Marketplace]
+      summary: Update an authorized lesson
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonUpdateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /courses/{id}/enrollments:
+    post:
+      operationId: enrollInCourse
+      tags: [Learning]
+      summary: Request enrollment in a course
+      description: Paid enrollment remains pending until verified payment; free enrollment follows server policy.
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /student/courses:
+    get:
+      operationId: listStudentCourses
+      tags: [Learning]
+      summary: List the current student's enrollments
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /lessons/{id}/progress:
+    post:
+      operationId: updateLessonProgress
+      tags: [Learning]
+      summary: Record authorized lesson progress
+      description: Completion is recalculated by server policy; client completion claims are not authoritative.
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonProgressRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /student/certificates:
+    get:
+      operationId: listStudentCertificates
+      tags: [Learning]
+      summary: List the current student's certificates
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /certificates/{id}/verify:
+    get:
+      operationId: verifyCertificate
+      tags: [Learning]
+      security: []
+      summary: Publicly verify a certificate with minimal disclosure
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /courses/{id}/reviews:
+    post:
+      operationId: createCourseReview
+      tags: [Marketplace]
+      summary: Submit an eligible course rating and review
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseReviewRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /lessons/{id}/assessments:
+    get:
+      operationId: listLessonAssessments
+      tags: [Assessment]
+      summary: List assessments visible to the authorized learner or instructor
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+    post:
+      operationId: createLessonAssessment
+      tags: [Assessment]
+      summary: Create an assessment for an authorized lesson
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentCreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /assessments/{id}:
+    patch:
+      operationId: updateAssessment
+      tags: [Assessment]
+      summary: Update an assessment without rewriting submitted history
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentUpdateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /assessments/{id}/submissions:
+    post:
+      operationId: submitAssessment
+      tags: [Assessment]
+      summary: Submit answers for an assessment attempt
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentSubmissionRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /submissions/{id}/grade:
+    post:
+      operationId: gradeAssessmentSubmission
+      tags: [Assessment]
+      summary: Grade an assessment submission
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /submissions/{id}:
+    get:
+      operationId: getAssessmentSubmission
+      tags: [Assessment]
+      summary: Read an assessment submission subject to record-level policy
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /homeworks/{id}/submissions:
+    post:
+      operationId: submitHomework
+      tags: [Assessment]
+      summary: Submit homework text and authorized file UUIDs
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HomeworkSubmissionRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /homeworks:
+    post:
+      operationId: createHomework
+      tags: [Assessment]
+      summary: Create homework for an authorized lesson
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HomeworkRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /homework-submissions/{id}/grade:
+    post:
+      operationId: gradeHomeworkSubmission
+      tags: [Assessment]
+      summary: Grade an authorized homework submission
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /parent/children:
+    get:
+      operationId: listLinkedChildren
+      tags: [Parent]
+      summary: List children with verified active guardian links
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /parent/children/link-requests:
+    post:
+      operationId: requestParentChildLink
+      tags: [Parent]
+      summary: Request a guardian-child link pending approved verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParentLinkRequest'
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /parent/children/{id}/progress:
+    get:
+      operationId: getChildProgress
+      tags: [Parent]
+      summary: Read progress for a child linked to the guardian
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /parent/children/{id}/attendance:
+    get:
+      operationId: getChildAttendance
+      tags: [Parent]
+      summary: Read attendance for a child linked to the guardian
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /parent/children/{id}/results:
+    get:
+      operationId: getChildResults
+      tags: [Parent]
+      summary: Read permitted assessment summaries for a linked child
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /parent/children/{id}/timetable:
+    get:
+      operationId: getChildTimetable
+      tags: [Parent]
+      summary: Read timetable for a linked child
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /schedules:
+    get:
+      operationId: listSchedules
+      tags: [Scheduling]
+      summary: List schedules visible to an authorized tenant staff member
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+    post:
+      operationId: createSchedule
+      tags: [Scheduling]
+      summary: Create a tenant schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /student/timetable:
+    get:
+      operationId: getStudentTimetable
+      tags: [Scheduling]
+      summary: Read the current student's upcoming sessions
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /teacher/timetable:
+    get:
+      operationId: getTeacherTimetable
+      tags: [Scheduling]
+      summary: Read the current instructor's timetable in tenant context
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /schedule-sessions/{id}/attendance:
+    post:
+      operationId: markAttendance
+      tags: [Scheduling]
+      summary: Mark attendance for a scheduled session
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /students/{id}/attendance:
+    get:
+      operationId: getStudentAttendance
+      tags: [Scheduling]
+      summary: Read attendance subject to student, staff, or guardian policy
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /videos:
+    post:
+      operationId: createVideoAsset
+      tags: [Video and files]
+      summary: Register YouTube metadata or initialize an authorized private upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VideoCreateRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /videos/{id}:
+    get:
+      operationId: getVideoAsset
+      tags: [Video and files]
+      summary: Read authorized video processing metadata
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /videos/{id}/playback-sessions:
+    post:
+      operationId: createVideoPlaybackSession
+      tags: [Video and files]
+      summary: Create a short-lived authorized playback session
+      description: Recheck lesson access and tenant context; response must not reveal private storage credentials.
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaybackSessionRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /files/upload:
+    post:
+      operationId: uploadFile
+      tags: [Video and files]
+      summary: Upload a file for server-side validation and quarantine
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                purpose:
+                  type: string
+                  maxLength: 40
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '413':
+          $ref: '#/components/responses/InvalidInput'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /files/{id}:
+    get:
+      operationId: getAuthorizedFile
+      tags: [Video and files]
+      summary: Download or obtain temporary access to an authorized file
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          description: Authorized file response or short-lived download redirect
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteFileAsset
+      tags: [Video and files]
+      summary: Request deletion of an unreferenced authorized file
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /payment-intents:
+    post:
+      operationId: createPaymentIntent
+      tags: [Payments]
+      summary: Create a server-priced payment intent and provider attempt
+      description: Require Idempotency-Key. The server resolves resource, price, currency, commission, and entitlement.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentIntentRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /payments:
+    get:
+      operationId: listPayments
+      tags: [Payments]
+      summary: List payer-owned or finance-authorized payments
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /payments/{id}:
+    get:
+      operationId: getPayment
+      tags: [Payments]
+      summary: Read payer-owned or finance-authorized payment state
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /webhooks/click:
+    post:
+      operationId: clickWebhook
+      tags: [Payments]
+      security: []
+      summary: Receive a Click provider callback
+      description: Authenticate and validate against the current Click merchant protocol before any state change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderWebhook'
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Provider-specific acknowledgement defined by the approved Click contract
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+  /webhooks/payme:
+    post:
+      operationId: paymeWebhook
+      tags: [Payments]
+      security: []
+      summary: Receive a Payme JSON-RPC callback
+      description: Authenticate and validate against the current Payme merchant protocol before any state change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderWebhook'
+      responses:
+        '200':
+          description: Provider-specific JSON-RPC result defined by the approved Payme contract
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+  /manual-payment-proofs:
+    post:
+      operationId: submitManualPaymentProof
+      tags: [Payments]
+      summary: Attach a receipt to the authenticated payer's pending intent
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [payment_intent_id, file]
+              properties:
+                payment_intent_id:
+                  type: string
+                  format: uuid
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /platform/manual-payment-proofs/{id}/confirm:
+    post:
+      operationId: confirmManualPaymentProof
+      tags: [Payments]
+      summary: Confirm a proof after authorized finance review
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /platform/manual-payment-proofs/{id}/reject:
+    post:
+      operationId: rejectManualPaymentProof
+      tags: [Payments]
+      summary: Reject a proof with a validated reason
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualPaymentDecision'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /payments/{id}/refunds:
+    post:
+      operationId: requestRefund
+      tags: [Payments]
+      summary: Request an authorized partial or full refund
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /tenant/plans:
+    get:
+      operationId: listTenantPlans
+      tags: [Payments]
+      security: []
+      summary: List public tenant plan offers and prices
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /tenant/subscription-intents:
+    post:
+      operationId: createTenantSubscriptionIntent
+      tags: [Payments]
+      summary: Create a server-priced subscription payment intent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionIntentRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /tenant/subscription:
+    get:
+      operationId: getTenantSubscription
+      tags: [Payments]
+      summary: Read current subscription and effective entitlements
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /instructor/earnings:
+    get:
+      operationId: listInstructorEarnings
+      tags: [Payments]
+      summary: Read the current instructor's earnings in tenant context
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /finance/payouts:
+    get:
+      operationId: listPayoutBatches
+      tags: [Payments]
+      summary: List payout batches visible to finance permission
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /finance/payouts/{id}/process:
+    post:
+      operationId: processPayoutBatch
+      tags: [Payments]
+      summary: Process an approved payout batch
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /telegram/link-tokens:
+    post:
+      operationId: createTelegramLinkToken
+      tags: [Notifications]
+      summary: Create a short-lived one-time Telegram linking token
+      responses:
+        '201':
+          $ref: '#/components/responses/Created'
+  /telegram/account:
+    get:
+      operationId: getTelegramAccount
+      tags: [Notifications]
+      summary: Read the current user's Telegram link status
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+    delete:
+      operationId: revokeTelegramAccount
+      tags: [Notifications]
+      summary: Revoke the current user's Telegram link
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+  /webhooks/telegram:
+    post:
+      operationId: telegramWebhook
+      tags: [Notifications]
+      security: []
+      summary: Receive a Telegram bot update
+      description: Validate Telegram's configured secret token and process idempotently.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderWebhook'
+      responses:
+        '200':
+          description: Acknowledgement
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [Notifications]
+      summary: List the current user's notifications
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /notifications/{id}:
+    patch:
+      operationId: updateNotification
+      tags: [Notifications]
+      summary: Mark an owned notification as read
+      parameters:
+        - $ref: '#/components/parameters/PublicId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationUpdateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      tags: [Notifications]
+      summary: Read current user's notification preferences
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+    put:
+      operationId: updateNotificationPreferences
+      tags: [Notifications]
+      summary: Replace allowlisted notification preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferencesRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+  /analytics/overview:
+    get:
+      operationId: getAnalyticsOverview
+      tags: [Analytics and administration]
+      summary: Read permission-scoped aggregate metrics
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /platform/audit-logs:
+    get:
+      operationId: listPlatformAuditLogs
+      tags: [Analytics and administration]
+      summary: Read platform audit events
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /tenant/audit-logs:
+    get:
+      operationId: listTenantAuditLogs
+      tags: [Analytics and administration]
+      summary: Read audit events for the resolved tenant
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /platform/configuration:
+    get:
+      operationId: getPlatformConfiguration
+      tags: [Analytics and administration]
+      summary: Read allowlisted non-secret platform configuration
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+  /platform/configuration/{key}:
+    patch:
+      operationId: updatePlatformConfiguration
+      tags: [Analytics and administration]
+      summary: Update a validated non-secret configuration value
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 120
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigurationUpdateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '422':
+          $ref: '#/components/responses/InvalidInput'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: eduverse_session
+      description: Provisional browser session name; cookie/session model is not approved.
+    bearerToken:
+      type: http
+      scheme: bearer
+      description: Provisional non-browser credential option; token policy is not approved.
+  parameters:
+    PublicId:
+      name: id
+      in: path
+      required: true
+      description: Public UUID; internal numeric database IDs are not accepted.
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 128
+  responses:
+    Success:
+      description: Successful operation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuccessEnvelope'
+    Created:
+      description: Resource created
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuccessEnvelope'
+    Accepted:
+      description: Accepted for asynchronous or pending processing
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuccessEnvelope'
+    NoContent:
+      description: Operation completed without a response body
+    InvalidInput:
+      description: Invalid request or provider input
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthenticated:
+      description: Authentication required or invalid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Authenticated caller is not authorized
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Resource absent or intentionally concealed
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: State or idempotency conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    SuccessEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          oneOf:
+            - type: object
+            - type: array
+              items: {}
+        meta:
+          type: object
+          additionalProperties: true
+      additionalProperties: false
+    Problem:
+      type: object
+      required: [type, title, status, code, request_id]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        request_id:
+          type: string
+      additionalProperties: true
+    PhoneRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 20
+          example: '+998901234567'
+      additionalProperties: false
+    OtpVerificationRequest:
+      type: object
+      required: [challenge_id, code]
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          minLength: 4
+          maxLength: 12
+      additionalProperties: false
+    WebAuthnResponse:
+      type: object
+      description: Browser WebAuthn credential response; exact fields follow the selected WebAuthn library and ceremony.
+      additionalProperties: true
+    RecoveryCompletionRequest:
+      type: object
+      required: [recovery_token]
+      properties:
+        recovery_token:
+          type: string
+          minLength: 16
+        new_password:
+          type: string
+          minLength: 12
+          maxLength: 255
+      additionalProperties: false
+    TenantCreateRequest:
+      type: object
+      required: [name, type, owner_phone]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+        type:
+          type: string
+          enum: [center, independent]
+        owner_phone:
+          type: string
+          minLength: 8
+          maxLength: 20
+      additionalProperties: false
+    TenantRoleAssignmentRequest:
+      type: object
+      required: [role_id]
+      properties:
+        role_id:
+          type: string
+          format: uuid
+      additionalProperties: false
+    TenantSettingsRequest:
+      type: object
+      required: [settings]
+      properties:
+        settings:
+          type: object
+          additionalProperties: true
+      additionalProperties: false
+    TenantVerificationRequest:
+      type: object
+      required: [verification_type, evidence_file_ids]
+      properties:
+        verification_type:
+          type: string
+          maxLength: 32
+        evidence_file_ids:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    VerificationDecision:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 1000
+      additionalProperties: false
+    DomainRequest:
+      type: object
+      required: [domain]
+      properties:
+        domain:
+          type: string
+          maxLength: 253
+      additionalProperties: false
+    PathRouteRequest:
+      type: object
+      required: [platform_hostname, path_slug]
+      properties:
+        platform_hostname:
+          type: string
+          maxLength: 253
+        path_slug:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9-]{0,99}$'
+      additionalProperties: false
+    InstructorProfileRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+          maxLength: 160
+        headline:
+          type: string
+          maxLength: 255
+        bio:
+          type: string
+          maxLength: 5000
+        public_profile:
+          type: boolean
+      additionalProperties: false
+    PayoutAccountRequest:
+      type: object
+      required: [provider, provider_account_token, currency]
+      properties:
+        provider:
+          type: string
+          maxLength: 40
+        provider_account_token:
+          type: string
+          minLength: 8
+          maxLength: 1024
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+      additionalProperties: false
+    CourseCreateRequest:
+      type: object
+      required: [title, category_id, currency]
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 50000
+        category_id:
+          type: string
+          format: uuid
+        subject_id:
+          type: [string, 'null']
+          format: uuid
+        price:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]+)?$'
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+      additionalProperties: false
+    CourseUpdateRequest:
+      type: object
+      description: Partial update; omitted fields remain unchanged.
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 255
+        description:
+          type: [string, 'null']
+          maxLength: 50000
+        category_id:
+          type: string
+          format: uuid
+        subject_id:
+          type: [string, 'null']
+          format: uuid
+        price:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]+)?$'
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+      additionalProperties: false
+    SectionCreateRequest:
+      type: object
+      required: [title, sort_order]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        sort_order:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    SectionUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        sort_order:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    LessonCreateRequest:
+      type: object
+      required: [title, lesson_type, sort_order]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        lesson_type:
+          type: string
+          maxLength: 24
+        content:
+          type: [string, 'null']
+          maxLength: 50000
+        video_asset_id:
+          type: [string, 'null']
+          format: uuid
+        sort_order:
+          type: integer
+          minimum: 0
+        is_free_preview:
+          type: boolean
+      additionalProperties: false
+    LessonUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        lesson_type:
+          type: string
+          maxLength: 24
+        content:
+          type: [string, 'null']
+          maxLength: 50000
+        video_asset_id:
+          type: [string, 'null']
+          format: uuid
+        sort_order:
+          type: integer
+          minimum: 0
+        is_free_preview:
+          type: boolean
+      additionalProperties: false
+    EnrollmentRequest:
+      type: object
+      properties:
+        payment_intent_id:
+          type: string
+          format: uuid
+      additionalProperties: false
+    LessonProgressRequest:
+      type: object
+      required: [watched_seconds]
+      properties:
+        watched_seconds:
+          type: integer
+          minimum: 0
+        last_position_seconds:
+          type: integer
+          minimum: 0
+        completed:
+          type: boolean
+          description: A hint only; the server computes completion.
+      additionalProperties: false
+    CourseReviewRequest:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        body:
+          type: string
+          maxLength: 5000
+      additionalProperties: false
+    AssessmentSubmissionRequest:
+      type: object
+      required: [answers]
+      properties:
+        attempt_token:
+          type: string
+          minLength: 16
+          maxLength: 255
+        answers:
+          type: array
+          items:
+            type: object
+            required: [question_id, answer]
+            properties:
+              question_id:
+                type: string
+                format: uuid
+              answer: {}
+            additionalProperties: false
+      additionalProperties: false
+    AssessmentCreateRequest:
+      type: object
+      required: [title, assessment_type, questions]
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        assessment_type:
+          type: string
+          maxLength: 24
+        time_limit_seconds:
+          type: [integer, 'null']
+          minimum: 1
+        max_attempts:
+          type: [integer, 'null']
+          minimum: 1
+        due_at:
+          type: [string, 'null']
+          format: date-time
+        questions:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [question_type, prompt, points]
+            properties:
+              question_type:
+                type: string
+                maxLength: 24
+              prompt:
+                type: string
+                maxLength: 20000
+              options:
+                type: [array, 'null']
+                items: {}
+              points:
+                type: string
+                pattern: '^[0-9]+(\.[0-9]{1,2})?$'
+            additionalProperties: false
+      additionalProperties: false
+    AssessmentUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        due_at:
+          type: [string, 'null']
+          format: date-time
+      additionalProperties: false
+    GradeRequest:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            required: [question_id, score]
+            properties:
+              question_id:
+                type: string
+                format: uuid
+              score:
+                type: string
+                pattern: '^[0-9]+(\.[0-9]{1,2})?$'
+              feedback:
+                type: [string, 'null']
+                maxLength: 5000
+            additionalProperties: false
+      additionalProperties: false
+    HomeworkSubmissionRequest:
+      type: object
+      properties:
+        response_text:
+          type: string
+          maxLength: 50000
+        file_ids:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    HomeworkRequest:
+      type: object
+      required: [lesson_id, title, instructions]
+      properties:
+        lesson_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 255
+        instructions:
+          type: string
+          maxLength: 50000
+        due_at:
+          type: [string, 'null']
+          format: date-time
+        max_score:
+          type: [string, 'null']
+          pattern: '^[0-9]+(\.[0-9]{1,2})?$'
+      additionalProperties: false
+    ParentLinkRequest:
+      type: object
+      required: [child_identifier, relationship]
+      properties:
+        child_identifier:
+          type: string
+          minLength: 1
+          maxLength: 160
+        relationship:
+          type: string
+          maxLength: 24
+      additionalProperties: false
+    ScheduleRequest:
+      type: object
+      required: [title, timezone]
+      properties:
+        course_id:
+          type: [string, 'null']
+          format: uuid
+        title:
+          type: string
+          maxLength: 255
+        timezone:
+          type: string
+          example: Asia/Tashkent
+        recurrence_rule:
+          type: [string, 'null']
+          maxLength: 512
+        location:
+          type: [string, 'null']
+          maxLength: 255
+      additionalProperties: false
+    AttendanceRequest:
+      type: object
+      required: [records]
+      properties:
+        records:
+          type: array
+          items:
+            type: object
+            required: [student_id, status]
+            properties:
+              student_id:
+                type: string
+                format: uuid
+              status:
+                type: string
+                enum: [present, absent, late, excused]
+              note:
+                type: [string, 'null']
+                maxLength: 500
+            additionalProperties: false
+      additionalProperties: false
+    VideoCreateRequest:
+      type: object
+      required: [provider]
+      properties:
+        provider:
+          type: string
+          enum: [youtube, private]
+        external_id:
+          type: string
+          maxLength: 255
+        lesson_id:
+          type: string
+          format: uuid
+        upload_name:
+          type: string
+          maxLength: 255
+      additionalProperties: false
+    PlaybackSessionRequest:
+      type: object
+      required: [lesson_id]
+      properties:
+        lesson_id:
+          type: string
+          format: uuid
+      additionalProperties: false
+    PaymentIntentRequest:
+      type: object
+      required: [purpose, resource_id, provider]
+      properties:
+        purpose:
+          type: string
+          enum: [course_enrollment, tenant_subscription]
+        resource_id:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum: [click, payme, manual]
+      additionalProperties: false
+    ProviderWebhook:
+      type: object
+      description: Provider-defined payload. Exact schema and authentication depend on the approved provider contract.
+      additionalProperties: true
+    ManualPaymentDecision:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      additionalProperties: false
+    RefundRequest:
+      type: object
+      required: [amount, reason]
+      properties:
+        amount:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]+)?$'
+        reason:
+          type: string
+          maxLength: 1000
+      additionalProperties: false
+    SubscriptionIntentRequest:
+      type: object
+      required: [plan_id, billing_period]
+      properties:
+        plan_id:
+          type: string
+          format: uuid
+        billing_period:
+          type: string
+          maxLength: 16
+        provider:
+          type: string
+          enum: [click, payme, manual]
+      additionalProperties: false
+    NotificationUpdateRequest:
+      type: object
+      required: [read]
+      properties:
+        read:
+          type: boolean
+      additionalProperties: false
+    NotificationPreferencesRequest:
+      type: object
+      required: [preferences]
+      properties:
+        preferences:
+          type: array
+          items:
+            type: object
+            required: [event_key, channel, enabled]
+            properties:
+              event_key:
+                type: string
+                maxLength: 100
+              channel:
+                type: string
+                enum: [in_app, sms, email, telegram]
+              enabled:
+                type: boolean
+            additionalProperties: false
+      additionalProperties: false
+    ConfigurationUpdateRequest:
+      type: object
+      required: [value]
+      properties:
+        value: {}
+      additionalProperties: false

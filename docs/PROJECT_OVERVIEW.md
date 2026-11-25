@@ -1,6 +1,6 @@
 # EDUVERSE SaaS — Project Overview
 
-> **Status:** Phase 0 complete; Phase 1 requirements approved 2026-11-25; Phase 2 architecture draft ready for review
+> **Status:** Phase 0/1 complete; Phase 2 architecture approved to proceed; Phase 3 schema and ERD prepared for review
 > **Date:** 2026-11-25
 > **Author:** Principal Architecture Team
 
@@ -86,13 +86,13 @@ EDUVERSE Platform
 
 ## 4. Repository Structure
 
-Two independent application repositories are planned. The currently configured repository is only a planning workspace; it has no commits or application code.
+Per the user's latest direction, the existing `EDUVERSE-SAAS-` repository is the single monorepo. Documentation and application scaffolds live together, while frontend/backend runtime and API boundaries remain separate.
 
-| Repository | URL | Purpose |
+| Directory | Purpose |
 |---|---|---|
-| Current planning workspace | `github.com/SoliyevNurbek/EDUVERSE-SAAS-` (configured remote) | Documentation-only planning repository; application code is not yet created |
-| `eduverse-backend` | To be created/confirmed after approval | Laravel Modular Monolith API |
-| `eduverse-frontend` | To be created after approval | React + TypeScript SPA |
+| `docs/` | Architecture, schema, security, and API design |
+| `eduverse-backend/` | Laravel Modular Monolith API scaffold |
+| `eduverse-frontend/` | React + TypeScript SPA scaffold |
 
 ---
 
@@ -100,13 +100,13 @@ Two independent application repositories are planned. The currently configured r
 
 | Layer | Technology | Version |
 |---|---|---|
-| Backend | Laravel | Version not selected; choose a supported release and validate dependencies before scaffolding |
-| Language | PHP | 8.3.30 / 8.4.19 binaries available; CLI works by absolute path, not current PATH |
+| Backend | Laravel | 13.44.1 resolved in `eduverse-backend/composer.lock`; production compatibility remains unverified |
+| Language | PHP | 8.3.30 used for the scaffold; PHP is not on the current PATH |
 | Database | MySQL | 8.0.45 / 8.4.8 clients available; server is not running and target version is undecided |
-| Frontend | React + TypeScript + Vite | Proposed; no package manifest or lockfile exists |
-| UI | Tailwind CSS + shadcn/ui | Proposed; package versions unverified |
-| Data fetching | TanStack Query | Proposed; package version unverified |
-| Routing | React Router | Proposed; package version unverified |
+| Frontend | React + TypeScript + Vite | 19.3.1 / 7.0.2 / 8.3.8 resolved in `eduverse-frontend/package-lock.json` |
+| UI | Tailwind CSS + shadcn/ui | Tailwind 4.3.5; initial shadcn/ui component scaffold |
+| Data fetching | TanStack Query | 5.108.4 |
+| Routing | React Router | 8.5.3 |
 | Auth | Laravel Sanctum + WebAuthn | Proposed; session and custom-domain origin decisions remain open |
 | Queue | Laravel Queue | Database driver is a possible initial default; confirm after runtime design |
 | Web server | Nginx 1.29.5 binary available locally | Not running; production version not selected |
@@ -120,17 +120,17 @@ Two independent application repositories are planned. The currently configured r
 |---|---|---|
 | 0 | Read-only environment audit | ✅ Findings documented; Composer/framework compatibility remains unverified |
 | 1 | Requirements analysis and open business decisions | ✅ Findings approved 2026-11-25; individual open business decisions remain |
-| 2 | Component architecture and module boundaries | 📝 Component, backend, frontend, and module-boundary draft prepared; awaiting Phase 2 review |
-| 3 | Complete database ERD and migration-ready schema | 🔲 Pending approval and unresolved data/business decisions |
-| 4 | Security and authentication design | 📝 Preliminary draft; custom-domain/passkey/session decisions pending |
-| 5 | API contracts and OpenAPI | 📝 Initial endpoint catalog drafted; final OpenAPI pending |
-| 6 | Approved implementation roadmap | 📝 Provisional roadmap; no production implementation started |
+| 2 | Component architecture and module boundaries | ✅ Approved to proceed by user instruction |
+| 3 | Complete database ERD and schema | 📝 Complete proposed table catalog and logical ERD prepared; schema approval and listed business decisions remain open |
+| 4 | Security and authentication design | 📝 Threat model and security baseline drafted; session, consent, and retention decisions pending |
+| 5 | API contracts and OpenAPI | 📝 Endpoint catalog and structurally validated OpenAPI draft prepared; provider contracts and final approval pending |
+| 6 | Approved implementation roadmap | 📝 Provisional roadmap; only application scaffolds exist |
 
 ---
 
 ## 7. Governance Rules
 
-- No production coding begins until the architecture and relevant open decisions are approved.
+- No production coding or migrations begin until the architecture, schema, security design, API contract, and relevant open decisions are approved.
 - No destructive database changes without verified backup + explicit approval.
 - No files removed without approval.
 - Never overwrite existing projects.

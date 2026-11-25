@@ -9,7 +9,7 @@
 - Separated the design approval phases from provisional implementation workstreams.
 - No application code, dependency manifests, migrations, databases, or production configuration were created or changed.
 
-**Review status:** Phase 0/1 findings approved by the user on 2026-11-25; Phase 2 architecture is the active design stage.
+**Review status:** Phase 0/1 findings approved by the user on 2026-11-25; Phase 2 was subsequently approved to proceed.
 
 ## 2026-11-25 — Phase 2 component architecture draft
 
@@ -18,4 +18,38 @@
 - Aligned backend, module dependency, tenant security, and event-flow documentation.
 - No application code or infrastructure configuration was created.
 
-**Review status:** Phase 2 architecture draft is ready for review. The detailed database schema and implementation remain gated.
+**Review status:** The user approved proceeding with the remaining architecture/design work. Implementation remains gated by completion and approval of the remaining design decisions.
+
+## Phase 3 — Complete database schema and ERD draft
+
+- Reconciled the proposed table catalog with tenant ownership, key constraints, indexes, money representation, retention caveats, and migration ordering.
+- Added playback sessions/access logs, homework submission file links, and instructor payout account records required by the approved feature scope.
+- Replaced the initial conceptual ERD with domain diagrams covering every table in the proposed schema.
+- Aligned module table inventories and API paths with the database model.
+
+**Review status:** Schema and ERD prepared for review; do not generate migrations until approved.
+
+## Phase 4 — Security and authentication design draft
+
+- Added a threat model, required security controls, custom-domain/passkey strategy recommendation, privacy gates, and release security test plan.
+- Marked rate-limit figures and unresolved session, guardian-consent, and retention choices as provisional.
+
+**Review status:** Security design is prepared for review; origin/session, consent, provider, and retention decisions remain open.
+
+## Phase 5 — API and OpenAPI draft
+
+- Aligned endpoint paths across the API catalog, module inventory, and schema.
+- Added a versioned OpenAPI 3.1 draft covering the catalog; validated YAML structure, unique operations, local references, and path parameters.
+
+**Review status:** API/OpenAPI draft is prepared for review; provider-specific contracts, response schemas, and browser authentication remain unapproved.
+
+No application code, migrations, database changes, or production configuration were created in Phases 3–5.
+
+## 2026-11-25 — Monorepo scaffolding and repository protection
+
+- Followed the user's direction to use the existing `EDUVERSE-SAAS-` repository rather than create additional GitHub repositories.
+- Added the React/Vite frontend and Laravel backend scaffolds as `eduverse-frontend/` and `eduverse-backend/`.
+- Added a root `.gitignore`, a private-repository security policy, scoped proprietary notices naming Nurbek Soliyev, and weekly Dependabot checks.
+- Updated the repository architecture and local setup documentation to match the monorepo layout.
+- The remote repository must be made private before any source is pushed; no source has been pushed while it is public.
+- No EDUVERSE database migrations or production business workflows were added.

@@ -1,13 +1,13 @@
 # EDUVERSE — Backend Architecture
 
-> **Scope:** Initial Laravel Modular Monolith proposal
-> **Status:** Draft for review; framework/package versions and module contracts are not approved
+> **Scope:** Laravel Modular Monolith proposal in `eduverse-backend/`
+> **Status:** Architecture draft; Laravel 13 scaffold exists, but module contracts and domain implementation remain gated
 
 ## 1. Runtime and repository boundary
 
-The backend is an API-first Laravel Modular Monolith in the independent `eduverse-backend` repository. It exposes REST endpoints under `/api/v1/`; the React frontend is a separate repository and communicates through the versioned API contract.
+The backend is an API-first Laravel Modular Monolith in the `eduverse-backend/` directory of the existing monorepo. It is intended to expose REST endpoints under `/api/v1/`; the React frontend is a separate application directory and will communicate through the versioned API contract.
 
-Laravel is the selected framework family, but its major version is not yet fixed. Choose a currently supported release only after Composer works and PHP, MySQL, Sanctum, WebAuthn, and provider-package compatibility has been verified. PHP 8.3/8.4 and MySQL 8.0/8.4 binaries exist locally, but server and dependency compatibility are not yet tested.
+Laravel 13.44.1 is currently resolved in the scaffold lockfile on PHP 8.3.30. Verify the supported production release and PHP, MySQL, Sanctum, WebAuthn, and provider-package compatibility before implementing domain modules. MySQL server behavior and production compatibility are not yet tested.
 
 ## 2. Module layout and ownership
 

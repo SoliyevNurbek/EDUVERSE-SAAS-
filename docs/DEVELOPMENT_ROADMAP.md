@@ -1,6 +1,6 @@
 # EDUVERSE — Development Roadmap
 
-> **Scope:** Design approval and provisional delivery roadmap | **Status:** Phase 0 complete; Phase 1 approved; Phase 2 architecture draft ready for review
+> **Scope:** Design approval and provisional delivery roadmap | **Status:** Phases 0–2 approved to proceed; Phase 3 schema/ERD and Phases 4–5 remain drafts; application scaffolds exist
 
 ---
 
@@ -15,7 +15,7 @@ Each implementation workstream requires:
 6. ✅ Git commit with changelog
 7. ✅ **Explicit approval** before the next workstream begins
 
-Design phases 0-6 are governed by the approved specification. Implementation does not start until those design deliverables and relevant business decisions are approved. Timings and implementation tasks below are planning estimates, not commitments.
+Design phases 0-6 are governed by the approved specification. Initial framework/UI scaffolding exists, but production business logic and EDUVERSE database migrations remain gated on approval of the relevant designs and business decisions. Timings and implementation tasks below are planning estimates, not commitments.
 
 ---
 
@@ -36,27 +36,29 @@ Design phases 0-6 are governed by the approved specification. Implementation doe
 - [x] Preliminary component architecture and 22-module dependency proposal drafted
 - [x] Backend/frontend boundaries and module dependency directions documented
 - [x] Frontend feature responsibilities and trust boundaries documented
-- [ ] Obtain explicit architecture approval
+- [x] User approved proceeding with the full architecture/design work
 
 ## PHASE 3 — Complete Database ERD and Schema
 
 - [x] Initial entity groups and conceptual ERD sketches supplied
-- [ ] Define all tables, columns, types, ownership, keys, constraints, and indexes
-- [ ] Confirm migration order, retention, privacy, and tenant-consistency rules
+- [x] Define proposed tables, columns, types, ownership, keys, constraints, and indexes
+- [x] Document proposed migration order, retention caveats, privacy, and tenant-consistency rules
 - [ ] Obtain explicit schema approval
 
 ## PHASE 4 — Security and Authentication Design
 
 - [x] Initial tenant, identity, payment, and video security boundaries documented
-- [ ] Decide browser session/custom-domain/passkey origin strategy and account recovery policy
-- [ ] Validate OTP, WebAuthn, payment webhook, retention, and threat-model details
+- [x] Add threat model, required controls, a recommended custom-domain/passkey strategy, and release security tests
+- [ ] Approve the browser session/custom-domain/passkey origin strategy and account recovery policy
+- [ ] Confirm OTP, WebAuthn, provider webhook, guardian-consent, and data-retention decisions
 - [ ] Obtain explicit security-design approval
 
 ## PHASE 5 — API Contracts and OpenAPI
 
 - [x] Initial endpoint catalog and frontend contract approach drafted
+- [x] Create and structurally validate a versioned OpenAPI 3.1 draft
 - [ ] Resolve request/response, validation, permission, and provider-specific contracts
-- [ ] Produce and validate the versioned OpenAPI document
+- [ ] Validate the approved OpenAPI contract against provider protocols and implementation
 - [ ] Obtain explicit API-contract approval
 
 ## PHASE 6 — Implementation Roadmap
@@ -65,17 +67,18 @@ Design phases 0-6 are governed by the approved specification. Implementation doe
 - [ ] Confirm priority, staffing, external providers, budget, and launch scope
 - [ ] Approve the delivery roadmap and proceed one workstream at a time
 
-**→ WAITING FOR USER REVIEW/APPROVAL. NO APPLICATION SCAFFOLD OR PRODUCTION CODE HAS BEEN CREATED.**
+**→ The initial backend and frontend scaffolds now exist in the monorepo. The schema and remaining security/API decisions are not yet approved for domain implementation; no EDUVERSE migrations or production business workflows have been created.**
 
-## Implementation Workstreams (start only after design approval)
+## Implementation Workstreams (domain implementation starts only after design approval)
 
 ---
 
 ## DELIVERY M1 — Backend Foundation
 *Estimated: 3-5 days*
 
-- [ ] Create `eduverse-backend` Laravel project
-- [ ] Configure modular monolith directory structure
+- [x] Create `eduverse-backend/` Laravel 13 scaffold
+- [x] Add the modular-monolith module boundary placeholder
+- [x] Commit the initial backend scaffold in the monorepo
 - [ ] Set up base module service provider
 - [ ] Select and test a supported MySQL server version against CI and production
 - [ ] Set up Laravel Sanctum
@@ -229,10 +232,11 @@ Design phases 0-6 are governed by the approved specification. Implementation doe
 ## DELIVERY M9 — Frontend Scaffolding
 *Estimated: 3-4 days*
 
-- [ ] Create `eduverse-frontend` Vite + React + TypeScript project
-- [ ] Configure Tailwind CSS + shadcn/ui
-- [ ] Set up the approved React Router version with feature-based routing
-- [ ] TanStack Query provider setup
+- [x] Create `eduverse-frontend/` Vite + React + TypeScript scaffold
+- [x] Configure Tailwind CSS + shadcn/ui
+- [x] Add React Router workspace routes and feature placeholders
+- [x] Add TanStack Query provider
+- [x] Commit the initial frontend scaffold in the monorepo
 - [ ] Typed API client using the approved session/CSRF model; no client-supplied tenant authority header
 - [ ] Auth context (login/logout/session)
 - [ ] WebAuthn client utilities
