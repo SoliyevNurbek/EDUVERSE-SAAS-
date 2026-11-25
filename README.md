@@ -24,13 +24,14 @@ npm install
 npm run dev
 ```
 
-Backend (PHP 8.3+ and Composer):
+Backend (PHP 8.3+, Composer, and MySQL 8.4 from OpenServer at host `mysql-8.4`; create the `eduverse` database first):
 
 ```powershell
 Set-Location .\eduverse-backend
 composer install
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 php artisan key:generate
+php artisan migrate
 php artisan serve --port=8000
 ```
 
