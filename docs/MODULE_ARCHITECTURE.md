@@ -1,0 +1,469 @@
+# EDUVERSE — Module Architecture
+
+> **Scope:** Initial boundaries and module inventory | **Status:** Draft for review; module ownership/contract details need approval
+
+---
+
+## Module Dependency Diagram
+
+```mermaid
+graph TD
+    SHARED[Shared Infrastructure / Contracts]
+
+    ID[1. Identity]
+    AC[2. Access Control]
+    TN[3. Tenancy]
+    DM[4. Domain Management]
+    MK[5. Marketplace]
+    IM[6. Instructor Management]
+    CM[7. Course Management]
+    LE[8. Learning Engine]
+    VM[9. Video Management]
+    AE[10. Assessment Engine]
+    PM[11. Parent Management]
+    AT[12. Attendance]
+    SC[13. Scheduling]
+    PY[14. Payments]
+    SB[15. SaaS Billing]
+    MF[16. Marketplace Finance]
+    TG[17. Telegram]
+    NT[18. Notifications]
+    AN[19. Analytics]
+    AU[20. Audit]
+    FM[21. File Management]
+    SY[22. System Configuration]
+
+    SHARED --> ID
+    SHARED --> TN
+    SHARED --> SY
+    ID --> AC
+    TN --> DM
+    TN --> AC
+    ID --> IM
+    TN --> IM
+    AC --> IM
+    TN --> CM
+    AC --> CM
+    IM --> CM
+    FM --> CM
+    CM --> MK
+    AC --> MK
+    CM --> LE
+    AC --> LE
+    CM --> VM
+    FM --> VM
+    AC --> VM
+    CM --> AE
+    LE --> AE
+    AC --> AE
+    ID --> PM
+    LE --> PM
+    AE --> PM
+    AT --> PM
+    SC --> PM
+    ID --> SC
+    TN --> SC
+    AC --> SC
+    SC --> AT
+    AC --> AT
+    ID --> PY
+    TN --> PY
+    AC --> PY
+    PY --> SB
+    TN --> SB
+    PY --> MF
+    IM --> MF
+    AC --> MF
+    ID --> TG
+    TG --> NT
+    AC --> NT
+    SY --> NT
+    LE --> AN
+    AT --> AN
+    PY --> AN
+    TN --> AN
+    AC --> AU
+    SY --> DM
+    SY --> TN
+    SY --> FM
+
+    PY -. PaymentVerified .-> CM
+    PY -. PaymentVerified .-> SB
+    PY -. PaymentVerified .-> MF
+    PY -. PaymentVerified .-> NT
+    LE -. LessonCompleted .-> PM
+    LE -. LessonCompleted .-> AN
+    AT -. AttendanceMarked .-> NT
+    SC -. SessionScheduled .-> NT
+```
+
+Solid arrows mean the target consumes a published contract owned by the source. Dashed arrows are asynchronous domain-event flows; they do not imply a direct service dependency. The diagram is a first-pass boundary proposal, not a package-level dependency map. Cross-module dependencies must be reviewed to remove cycles and keep ownership clear before implementation.
+
+---
+
+## Module 1 — Identity
+
+**Responsibility:** User registration, OTP, WebAuthn/Passkeys, session management, device management, account recovery.
+
+| Item | Detail |
+|---|---|
+| **Models** | `User`, `PhoneVerification`, `WebAuthnCredential`, `UserDevice`, `LoginSession` |
+| **Tables** | `users`, `phone_verifications`, `webauthn_credentials`, `user_devices`, `login_sessions` |
+| **Services** | `OtpService`, `WebAuthnService`, `PasskeyService`, `SessionService`, `RecoveryService` |
+| **Controllers** | `AuthController`, `OtpController`, `PasskeyController`, `SessionController` |
+| **Events** | `UserRegistered`, `UserLoggedIn`, `DeviceAdded`, `DeviceRevoked`, `AccountRecovered` |
+| **Jobs** | `SendOtpSms` |
+| **API** | `POST /auth/register`, `POST /auth/otp/send`, `POST /auth/otp/verify`, `POST /auth/passkey/register`, `POST /auth/passkey/authenticate`, `POST /auth/logout`, `GET /auth/devices`, `DELETE /auth/devices/{id}` |
+| **Dependencies** | Shared; OTP delivery is requested asynchronously through a notification contract |
+| **Tests** | OTP flow, WebAuthn registration/assertion, device revocation, session expiry, recovery |
+
+---
+
+## Module 2 — Access Control
+
+**Responsibility:** Role and permission management. Users hold different roles per tenant.
+
+| Item | Detail |
+|---|---|
+| **Models** | `Role`, `Permission`, `UserTenantRole`, `RolePermission` |
+| **Tables** | `roles`, `permissions`, `role_permissions`, `user_tenant_roles` |
+| **Services** | `RoleService`, `PermissionService`, `AccessGate` |
+| **Policies** | Per-module resource policies (e.g. `CoursePolicy`, `PaymentPolicy`) |
+| **Events** | `RoleAssigned`, `RoleRevoked`, `PermissionChanged` |
+| **API** | `GET /admin/roles`, `POST /admin/roles`, `PUT /admin/roles/{id}`, `POST /admin/users/{id}/roles` |
+| **Dependencies** | Identity, Tenancy |
+| **Tests** | Role inheritance, cross-tenant isolation, permission boundary |
+
+---
+
+## Module 3 — Tenancy
+
+**Responsibility:** Tenant lifecycle, context resolution, branding, feature entitlements.
+
+| Item | Detail |
+|---|---|
+| **Models** | `Tenant`, `TenantBranding`, `TenantSettings`, `TenantFeatureFlag` |
+| **Tables** | `tenants`, `tenant_branding`, `tenant_settings`, `tenant_feature_flags` |
+| **Services** | `TenantService`, `TenantContextService`, `TenantProvisioningService`, `FeatureFlagService` |
+| **Middleware** | `TenantResolutionMiddleware`, `EnforceTenantIsolation` |
+| **Events** | `TenantCreated`, `TenantSuspended`, `TenantActivated` |
+| **API** | `POST /platform/tenants`, `GET /platform/tenants/{slug}`, `PUT /tenant/settings`, `GET /tenant/branding` |
+| **Dependencies** | Identity, Shared; domain resolution and subscription changes integrate through published contracts/events |
+| **Tests** | Cross-tenant data isolation (automated), context injection, feature flag gating |
+
+---
+
+## Module 4 — Domain Management
+
+**Responsibility:** Multi-domain routing — main, subdomain, path-based, custom domains. Verification.
+
+| Item | Detail |
+|---|---|
+| **Models** | `TenantDomain` |
+| **Tables** | `tenant_domains` |
+| **Services** | `DomainResolutionService`, `DomainVerificationService` |
+| **Events** | `CustomDomainAdded`, `DomainVerified`, `DomainRemoved` |
+| **API** | `GET /tenant/domains`, `POST /tenant/domains`, `POST /tenant/domains/{id}/verify`, `DELETE /tenant/domains/{id}` |
+| **Dependencies** | Shared; publishes configuration/feature-flag contracts |
+| **Tests** | Domain resolution accuracy, subdomain isolation, custom domain verification |
+
+---
+
+## Module 5 — Marketplace
+
+**Responsibility:** Public course discovery, search, categories, subjects, reviews, ratings.
+
+| Item | Detail |
+|---|---|
+| **Models** | `Subject`, `Category`, `Tag`, `CourseReview`, `CourseRating` |
+| **Tables** | `subjects`, `categories`, `tags`, `course_tags`, `course_reviews`, `course_ratings` |
+| **Services** | `SearchService`, `CategoryService`, `ReviewService` |
+| **Controllers** | `MarketplaceController`, `SearchController`, `ReviewController` |
+| **Events** | `ReviewPosted`, `ReviewModerated` |
+| **API** | `GET /marketplace/courses`, `GET /marketplace/courses/{slug}`, `GET /marketplace/categories`, `GET /marketplace/search`, `POST /courses/{id}/reviews` |
+| **Dependencies** | Course Management, Tenancy |
+| **Tests** | Search relevance, tenant-scoped results, review moderation |
+
+---
+
+## Module 6 — Instructor Management
+
+**Responsibility:** Teacher profiles, verification, payout info, onboarding.
+
+| Item | Detail |
+|---|---|
+| **Models** | `Instructor`, `InstructorProfile`, `InstructorVerification` |
+| **Tables** | `instructors`, `instructor_profiles`, `instructor_verifications` |
+| **Services** | `InstructorService`, `InstructorVerificationService` |
+| **Events** | `InstructorApproved`, `InstructorSuspended`, `PayoutRequested` |
+| **API** | `GET /instructor/profile`, `PUT /instructor/profile`, `GET /instructor/earnings`, `POST /instructor/payout-request` |
+| **Dependencies** | Identity, Access Control, Marketplace Finance |
+| **Tests** | Verification flow, payout eligibility rules |
+
+---
+
+## Module 7 — Course Management
+
+**Responsibility:** Course CRUD, sections, lessons, resources, publishing workflow, enrollment.
+
+| Item | Detail |
+|---|---|
+| **Models** | `Course`, `CourseSection`, `Lesson`, `LessonResource`, `CourseEnrollment` |
+| **Tables** | `courses`, `course_sections`, `lessons`, `lesson_resources`, `course_enrollments` |
+| **Services** | `CourseService`, `LessonService`, `EnrollmentService`, `PublishingService` |
+| **Policies** | `CoursePolicy`, `LessonPolicy`, `EnrollmentPolicy` |
+| **Events** | `CoursePublished`, `CourseUnpublished`, `StudentEnrolled`, `StudentUnenrolled` |
+| **API** | `GET /courses`, `POST /courses`, `PUT /courses/{id}`, `POST /courses/{id}/publish`, `GET /courses/{id}/sections`, `POST /sections/{id}/lessons`, `POST /courses/{id}/enroll` |
+| **Dependencies** | Instructor Management, Access Control, File Management |
+| **Tests** | Publishing validation, enrollment gating, lesson access control |
+
+---
+
+## Module 8 — Learning Engine
+
+**Responsibility:** Lesson progress, learning history, completion tracking, certificates.
+
+| Item | Detail |
+|---|---|
+| **Models** | `LessonProgress`, `LearningSession`, `CourseCertificate` |
+| **Tables** | `lesson_progress`, `learning_sessions`, `course_certificates` |
+| **Services** | `ProgressService`, `CertificateService`, `LearningHistoryService` |
+| **Events** | `LessonCompleted`, `CourseCompleted`, `CertificateIssued` |
+| **Jobs** | `GenerateCertificate` |
+| **API** | `POST /lessons/{id}/progress`, `GET /student/progress`, `GET /student/certificates`, `GET /certificates/{uuid}/verify` |
+| **Dependencies** | Course Management, Access Control; consumes assessment outcomes through a published contract/event |
+| **Tests** | Progress persistence, completion criteria, certificate generation, public verification |
+
+---
+
+## Module 9 — Video Management
+
+**Responsibility:** Provider-abstracted video layer. YouTube embeds + private HLS upload pipeline.
+
+| Item | Detail |
+|---|---|
+| **Models** | `VideoAsset`, `VideoPlaybackSession`, `VideoAccessLog` |
+| **Tables** | `video_assets`, `video_playback_sessions`, `video_access_logs` |
+| **Services** | `VideoProviderFactory`, `YouTubeVideoService`, `PrivateVideoService`, `PlaybackTokenService`, `VideoProcessingService` |
+| **Contracts** | `VideoProviderInterface` |
+| **Jobs** | `ProcessVideoUpload`, `EncodeVideoToHls`, `PushVideoToCdn` |
+| **Events** | `VideoUploaded`, `VideoProcessingComplete`, `VideoProcessingFailed` |
+| **API** | `POST /videos/upload`, `GET /videos/{id}/playback-token`, `GET /videos/{id}/status`, `DELETE /videos/{id}` |
+| **Dependencies** | File Management, Course Management |
+| **Tests** | Token expiry enforcement, provider switching, access log completeness |
+
+---
+
+## Module 10 — Assessment Engine
+
+**Responsibility:** Quizzes, tests, homework. Grading, results, deadline enforcement.
+
+| Item | Detail |
+|---|---|
+| **Models** | `Assessment`, `AssessmentQuestion`, `AssessmentSubmission`, `SubmissionAnswer`, `Homework`, `HomeworkSubmission` |
+| **Tables** | `assessments`, `assessment_questions`, `assessment_submissions`, `submission_answers`, `homeworks`, `homework_submissions` |
+| **Services** | `AssessmentService`, `GradingService`, `HomeworkService` |
+| **Events** | `AssessmentSubmitted`, `AssessmentGraded`, `HomeworkSubmitted`, `HomeworkGraded` |
+| **API** | `GET /lessons/{id}/assessments`, `POST /assessments/{id}/submit`, `GET /submissions/{id}/results`, `POST /homeworks`, `POST /homeworks/{id}/submit` |
+| **Dependencies** | Course Management, Access Control |
+| **Tests** | Grading accuracy, deadline enforcement, re-attempt logic |
+
+---
+
+## Module 11 — Parent Management
+
+**Responsibility:** Parent-child linking, dashboard data aggregation, weekly reports.
+
+| Item | Detail |
+|---|---|
+| **Models** | `ParentProfile`, `ParentChildLink` |
+| **Tables** | `parent_profiles`, `parent_child_links` |
+| **Services** | `ParentDashboardService`, `WeeklyReportService`, `ChildProgressService` |
+| **Events** | `ParentLinked`, `ParentUnlinked` |
+| **Jobs** | `GenerateWeeklyParentReport` |
+| **API** | `GET /parent/children`, `POST /parent/children/link`, `GET /parent/children/{id}/progress`, `GET /parent/children/{id}/attendance`, `GET /parent/children/{id}/results` |
+| **Dependencies** | Identity, Access Control; reads approved summaries/events from Learning, Assessment, Attendance, and Scheduling |
+| **Tests** | Link verification, data isolation (parent sees only own children), report accuracy |
+
+---
+
+## Module 12 — Attendance
+
+**Responsibility:** Class attendance tracking, absence alerts.
+
+| Item | Detail |
+|---|---|
+| **Models** | `AttendanceRecord`, `AttendanceSession` |
+| **Tables** | `attendance_sessions`, `attendance_records` |
+| **Services** | `AttendanceService`, `AbsenceAlertService` |
+| **Events** | `AttendanceMarked`, `StudentAbsent` |
+| **API** | `POST /sessions/{id}/attendance`, `GET /students/{id}/attendance`, `GET /sessions/{id}/attendance` |
+| **Dependencies** | Scheduling, Access Control; publishes attendance events for downstream consumers |
+| **Tests** | Duplicate prevention, absence alert triggering, teacher-only marking |
+
+---
+
+## Module 13 — Scheduling
+
+**Responsibility:** Class schedules, timetables, upcoming lesson reminders.
+
+| Item | Detail |
+|---|---|
+| **Models** | `Schedule`, `ScheduleSession` |
+| **Tables** | `schedules`, `schedule_sessions` |
+| **Services** | `ScheduleService`, `TimetableService`, `ReminderService` |
+| **Events** | `SessionScheduled`, `SessionCancelled`, `SessionRescheduled` |
+| **Jobs** | `SendLessonReminder` |
+| **API** | `GET /schedules`, `POST /schedules`, `PUT /schedules/{id}`, `GET /student/timetable`, `GET /teacher/timetable` |
+| **Dependencies** | Tenancy, Access Control; publishes schedule events for downstream consumers |
+| **Tests** | Conflict detection, reminder scheduling accuracy, timezone handling |
+
+---
+
+## Module 14 — Payments
+
+**Responsibility:** Click, Payme, manual payment processing. Webhooks, idempotency, ledger.
+
+| Item | Detail |
+|---|---|
+| **Models** | `PaymentIntent`, `Payment`, `PaymentTransaction`, `Refund`, `PaymentWebhookLog` |
+| **Tables** | `payment_intents`, `payments`, `payment_transactions`, `refunds`, `payment_webhook_logs` |
+| **Services** | `PaymentService`, `ClickProvider`, `PaymeProvider`, `ManualProvider`, `RefundService`, `WebhookVerificationService` |
+| **Contracts** | `PaymentProviderInterface` |
+| **Events** | `PaymentInitiated`, `PaymentCompleted`, `PaymentFailed`, `RefundRequested`, `RefundProcessed` |
+| **Jobs** | `ProcessPaymentWebhook`, `RetryFailedPayment` |
+| **API** | `POST /payments/intent`, `POST /payments/click/webhook`, `POST /payments/payme/webhook`, `POST /payments/manual/confirm`, `POST /payments/{id}/refund`, `GET /payments/history` |
+| **Dependencies** | Identity, Tenancy, Access Control; publishes verified payment events |
+| **Tests** | Webhook signature validation, idempotency, duplicate prevention, refund flow |
+
+---
+
+## Module 15 — SaaS Billing
+
+**Responsibility:** Tenant subscription plans, renewals, plan limits, feature entitlements.
+
+| Item | Detail |
+|---|---|
+| **Models** | `Plan`, `PlanFeature`, `TenantSubscription`, `SubscriptionRenewal` |
+| **Tables** | `plans`, `plan_features`, `tenant_subscriptions`, `subscription_renewals` |
+| **Services** | `SubscriptionService`, `PlanLimitService`, `EntitlementService` |
+| **Events** | `SubscriptionCreated`, `SubscriptionRenewed`, `SubscriptionExpired`, `SubscriptionCancelled` |
+| **Jobs** | `RenewSubscription`, `NotifyExpiringSubscriptions` |
+| **API** | `GET /platform/plans`, `POST /tenant/subscribe`, `GET /tenant/subscription`, `POST /tenant/subscription/cancel` |
+| **Dependencies** | Payments, Tenancy |
+| **Tests** | Plan limit enforcement, renewal job accuracy, downgrade behavior |
+
+---
+
+## Module 16 — Marketplace Finance
+
+**Responsibility:** Commission calculations, instructor payout management, financial ledger.
+
+| Item | Detail |
+|---|---|
+| **Models** | `CommissionRule`, `InstructorEarning`, `PayoutBatch`, `FinancialLedgerEntry` |
+| **Tables** | `commission_rules`, `instructor_earnings`, `payout_batches`, `financial_ledger` |
+| **Services** | `CommissionService`, `PayoutService`, `LedgerService` |
+| **Events** | `CommissionCalculated`, `PayoutBatchCreated`, `PayoutProcessed` |
+| **API** | `GET /admin/finance/ledger`, `GET /admin/finance/payouts`, `POST /admin/finance/payouts/{id}/process`, `GET /instructor/earnings` |
+| **Dependencies** | Payments, Instructor Management |
+| **Tests** | Commission calculation accuracy, ledger balance, payout reconciliation |
+
+---
+
+## Module 17 — Telegram
+
+**Responsibility:** Bot account linking, notification delivery, guardian verification, idempotency.
+
+| Item | Detail |
+|---|---|
+| **Models** | `TelegramAccount`, `TelegramLinkToken`, `TelegramMessage` |
+| **Tables** | `telegram_accounts`, `telegram_link_tokens`, `telegram_messages` |
+| **Services** | `TelegramBotService`, `TelegramLinkService`, `TelegramNotificationService` |
+| **Events** | `TelegramAccountLinked`, `TelegramMessageSent`, `TelegramMessageFailed` |
+| **Jobs** | `SendTelegramNotification`, `RetryFailedTelegramMessage` |
+| **API** | `POST /telegram/link/generate`, `GET /telegram/status`, `POST /telegram/unlink`, `POST /telegram/webhook` |
+| **Dependencies** | Identity; account linking emits events consumed by notification workflows |
+| **Tests** | Link token expiry, duplicate send prevention, delivery log completeness |
+
+---
+
+## Module 18 — Notifications
+
+**Responsibility:** Event-driven notification dispatch engine. Email, SMS, Telegram, in-app.
+
+| Item | Detail |
+|---|---|
+| **Models** | `Notification`, `NotificationPreference`, `NotificationLog` |
+| **Tables** | `notifications`, `notification_preferences`, `notification_logs` |
+| **Services** | `NotificationDispatcher`, `NotificationPreferenceService` |
+| **Contracts** | `NotificationChannelInterface` |
+| **Events** | `NotificationSent`, `NotificationFailed` |
+| **Jobs** | `DispatchNotification` |
+| **API** | `GET /notifications`, `POST /notifications/{id}/read`, `GET /notifications/preferences`, `PUT /notifications/preferences` |
+| **Dependencies** | Telegram delivery contract |
+| **Tests** | Channel routing, preference respect, retry behavior, idempotency |
+
+---
+
+## Module 19 — Analytics
+
+**Responsibility:** Learning analytics, revenue reporting, tenant dashboards, platform-wide admin metrics.
+
+| Item | Detail |
+|---|---|
+| **Models** | `AnalyticsEvent`, `DailyMetricSnapshot` |
+| **Tables** | `analytics_events`, `daily_metric_snapshots` |
+| **Services** | `AnalyticsIngestionService`, `AnalyticsQueryService`, `ReportBuilderService` |
+| **Jobs** | `AggregateMetrics` |
+| **API** | `GET /analytics/overview`, `GET /analytics/revenue`, `GET /analytics/students`, `GET /analytics/courses/{id}` |
+| **Dependencies** | Published domain-event contracts and tenant-scoped read models |
+| **Tests** | Metric aggregation accuracy, tenant data isolation |
+
+---
+
+## Module 20 — Audit
+
+**Responsibility:** Immutable audit trail for all sensitive operations across all modules.
+
+| Item | Detail |
+|---|---|
+| **Models** | `AuditLog` |
+| **Tables** | `audit_logs` |
+| **Services** | `AuditService` |
+| **Listeners** | Subscribes to all sensitive events platform-wide |
+| **API** | `GET /admin/audit-logs` (platform admin only) |
+| **Dependencies** | Shared event bus |
+| **Tests** | Log immutability, completeness across all recorded actions |
+
+---
+
+## Module 21 — File Management
+
+**Responsibility:** File uploads, storage abstraction (local/S3/CDN), secure access, orphan cleanup.
+
+| Item | Detail |
+|---|---|
+| **Models** | `FileAsset` |
+| **Tables** | `file_assets` |
+| **Services** | `FileStorageService`, `FileAccessService`, `FileCleanupService` |
+| **Contracts** | `StorageDriverInterface` |
+| **Jobs** | `ProcessFileUpload`, `CleanOrphanedFiles` |
+| **API** | `POST /files/upload`, `GET /files/{uuid}`, `DELETE /files/{uuid}` |
+| **Dependencies** | Shared, Tenancy, Access Control; offers file-storage/access contracts to other modules |
+| **Tests** | Storage driver switching, access permission enforcement, cleanup |
+
+---
+
+## Module 22 — System Configuration
+
+**Responsibility:** Global and tenant-level config, feature flags, provider settings.
+
+| Item | Detail |
+|---|---|
+| **Models** | `SystemConfig`, `FeatureFlag` |
+| **Tables** | `system_configs`, `feature_flags` |
+| **Services** | `ConfigService`, `FeatureFlagService` |
+| **API** | `GET /admin/config`, `PUT /admin/config`, `GET /admin/features`, `PUT /admin/features/{key}` |
+| **Dependencies** | Tenancy |
+| **Tests** | Config hierarchy (global vs tenant override), feature flag effects |

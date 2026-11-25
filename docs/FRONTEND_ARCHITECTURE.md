@@ -1,0 +1,127 @@
+# EDUVERSE — Frontend Architecture
+
+> **Scope:** Initial design for the independent `eduverse-frontend` repository.
+> **Status:** Draft for review; no frontend project, packages, or API client have been created.
+
+## 1. Goals and boundaries
+
+The frontend is a responsive React single-page application (SPA) for public discovery and authenticated student, teacher, parent, center-admin, and platform-admin workflows. It consumes the backend's versioned REST API; it does not own business rules, tenant authorization, payment state, or identity verification.
+
+The frontend and backend remain separate GitHub repositories. The backend API contract is the source of truth; generated TypeScript types/client artifacts may be published for the frontend after the API contract is approved. Do not copy backend domain logic into the client.
+
+## 2. Proposed technology
+
+| Concern | Selection |
+|---|---|
+| UI | React + TypeScript |
+| Build/dev server | Vite |
+| Styling/components | Tailwind CSS + shadcn/ui |
+| Client routing | React Router |
+| Server state | TanStack Query |
+| API | Typed REST client for `/api/v1/` |
+
+These are architectural selections, not verified installed versions. Choose and lock compatible package versions when the frontend repository is approved and created.
+
+## 3. Feature boundaries
+
+```text
+src/
+  app/                    # App bootstrap, providers, route tree, layouts
+  features/
+    public-site/           # Landing pages, public content
+    marketplace/           # Catalog, search, course detail, reviews
+    student/               # Enrollments, learning, assessments, certificates
+    teacher-studio/        # Instructor profile, course authoring, learners
+    parent-portal/         # Linked children, progress, attendance, timetable
+    center-admin/          # Tenant users, courses, settings, reports
+    platform-admin/        # Platform operations, plans, tenant oversight
+    payments/              # Checkout status, history, manual payment proof
+    analytics/             # Authorized tenant/platform reporting views
+  shared/
+    api/                   # HTTP transport, generated contract types, errors
+    auth/                  # Session/passkey UI adapters and route helpers
+    components/            # Design-system primitives
+    hooks/
+    i18n/
+    lib/
+    types/
+  assets/
+```
+
+Each feature owns its pages, feature-specific components, hooks, and API queries. A feature may depend on `shared/` and its own internal modules; it must not import another feature's private implementation. Shared UI components remain business-neutral. Cross-feature operations are composed at route/layout level or through an explicit shared contract.
+
+## 4. Routing and authorization
+
+- Use route groups/layouts for public, authenticated, and role-specific experiences.
+- Load feature route bundles lazily where it improves initial-load performance.
+- Frontend route guards improve navigation and UX only. Every API request is independently authenticated and authorized by Laravel policies.
+- Hide unauthorized actions in the UI, but never treat hidden controls or client role state as an access-control boundary.
+- A `403` or tenant-context change invalidates relevant cached queries and returns the user to a safe route.
+
+Proposed route groups (final paths depend on approved tenant URL rules):
+
+```text
+/                         public site
+/marketplace/*            catalog and public course pages
+/learn/*                  student learning
+/teach/*                  teacher studio
+/parent/*                 parent portal
+/center/*                 tenant administration
+/platform/*               platform administration
+/checkout/*               payment UX
+```
+
+## 5. API client and tenant context
+
+The shared API client:
+
+- Uses one configured API base URL and `/api/v1/`.
+- Sends credentials according to the approved Sanctum/session design and handles CSRF setup for stateful browser requests.
+- Reads tenant context from the current host or an approved `/t/{slug}` route. It does **not** send a client-selected `tenant_id` or security-sensitive tenant header.
+- Normalizes validation, authentication, authorization, rate-limit, and service errors into typed UI states.
+- Uses TanStack Query for server state, with query keys that include the resolved host/path tenant context where appropriate.
+- Clears user- and tenant-sensitive cached data on logout, account switch, or tenant switch.
+- Does not persist bearer credentials in `localStorage` or `sessionStorage`.
+
+The backend remains authoritative for tenant resolution from a validated host/path and for whether the authenticated user belongs to that tenant. Custom-domain hosts must be mapped and verified server-side.
+
+## 6. Authentication considerations
+
+Passkey ceremony UI uses browser WebAuthn APIs and sends challenge responses to the backend for verification. The browser never receives or stores private credential material outside the platform authenticator.
+
+The app must support OTP/recovery fallback, device/session revocation UI, loading/expired-challenge states, and clear recovery errors. Do not collect biometric templates, face images, or fingerprints.
+
+**Open design constraint:** WebAuthn relying-party IDs are origin/domain-bound. A passkey registered on `eduverse.uz` is not automatically usable on an unrelated tenant custom domain. The authentication origin strategy and cookie/session behavior across custom domains must be decided before implementing sign-in.
+
+## 7. Responsive design, accessibility, and localization
+
+- Support narrow mobile screens, tablets, and desktop layouts; prioritize lesson viewing, attendance, and parent alert flows on mobile.
+- Use semantic HTML, keyboard-operable controls, visible focus, accessible labels, and sufficient contrast.
+- Provide loading, empty, retry, offline/network failure, and permission-denied states; avoid success-shaped fallbacks.
+- Keep user-facing text localizable from the beginning. Launch languages, translation ownership, and directionality requirements are open decisions; do not hard-code a language set yet.
+
+## 8. Error and payment UX
+
+The payment UI displays backend-confirmed states (`pending`, `completed`, `failed`, `cancelled`, or `refunded`) and may show a provider redirect return as informational only. A redirect/query parameter from Click, Payme, or the browser never grants course access. Access is reflected only after the backend has processed a verified provider notification.
+
+Never expose provider secrets, webhook credentials, internal exception details, or raw payment payloads in the browser. Manual payment proof uploads use the backend file authorization flow and show pending review until an authorized administrator confirms them.
+
+## 9. Testing and delivery
+
+| Layer | Initial approach |
+|---|---|
+| Type checks/build | TypeScript compiler and Vite production build |
+| Unit/component | Vitest + React Testing Library, selected after scaffold approval |
+| API contract | Type/client generation or schema checks against the approved OpenAPI artifact |
+| E2E | Playwright for critical cross-role journeys when the app is running |
+| Accessibility | Keyboard and automated checks on key pages |
+
+Critical journeys include OTP/passkey sign-in, course discovery/enrollment, lesson access, teacher publishing, parent-child linking, and payment status updates. Client tests supplement but do not replace backend authorization and cross-tenant tests.
+
+## 10. Repository and contract governance
+
+1. Keep `eduverse-frontend` independent from the backend repository; do not overwrite or rename the current repository.
+2. Version the API contract independently from frontend releases.
+3. Generate or validate TypeScript API types from the approved OpenAPI description.
+4. Treat breaking contract changes as an API versioning decision; do not silently change a published v1 response.
+5. Add frontend package versions and CI only after architecture approval and repository creation.

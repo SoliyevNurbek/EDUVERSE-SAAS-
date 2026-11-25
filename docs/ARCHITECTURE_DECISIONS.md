@@ -1,0 +1,213 @@
+# EDUVERSE — Architecture Decisions (ADR)
+
+> This document records approved constraints and proposed decisions for architecture review.
+> A **Proposed** decision must not be treated as implementation approval. Only user-approved requirements are marked **Accepted**.
+
+---
+
+## ADR-001: Modular Monolith over Microservices
+
+**Status:** Accepted
+
+**Context:** EDUVERSE is a new platform. The team is small. Infrastructure complexity must be minimized.
+
+**Decision:** Use a Modular Monolith with hard module boundaries. Microservices are explicitly excluded unless a specific measurable technical reason emerges.
+
+**Rationale:**
+- Single deployment unit reduces DevOps complexity
+- ACID transactions across modules without distributed saga patterns
+- Developer experience: one backend deployment unit and one backend test suite; the frontend remains a separate repository
+- Module boundaries can be extracted to microservices later if needed (e.g., Video Processing)
+
+**Consequences:** Must enforce module boundaries through conventions and code review, not runtime isolation.
+
+---
+
+## ADR-002: Shared Database with tenant_id Isolation
+
+**Status:** Accepted
+
+**Context:** Multi-tenancy requires data isolation. Options: separate databases, separate schemas, or shared database.
+
+**Decision:** Use a shared MySQL database with `tenant_id` on tenant-owned data, enforced through validated tenant context, authorization, tenant-aware queries, database constraints, and automated isolation tests.
+
+**Rationale:**
+- Simple to operate (one DB, one backup, one connection pool)
+- Shared schema fits the requested initial operating model
+- Composite constraints and fail-closed application checks provide defense in depth; a global scope alone is insufficient
+- Automated cross-tenant isolation tests provide confidence
+
+**Risk:** A missing or bypassed tenant check could expose cross-tenant data. Mitigate with database constraints, fail-closed request context, policy checks, and automated read/write isolation tests.
+
+---
+
+## ADR-003: PHP 8.3 as Primary Development Version
+
+**Status:** Proposed
+
+**Context:** PHP 8.3.30 and 8.4.19 CLI binaries are available locally; Composer is not currently usable and no Laravel project exists.
+
+**Decision:** PHP 8.3 is the initial local-development candidate; 8.4 is also available. Select the implementation/production version only after validating the supported Laravel release, Composer dependencies, and deployment packages.
+
+**Rationale:** Both PHP CLI binaries run locally, but Composer is currently not usable and no Laravel project exists. The audit cannot verify framework/package compatibility or production support.
+
+---
+
+## ADR-004: MySQL 8.0 as Primary Database
+
+**Status:** Proposed
+
+**Context:** OpenServer provides MySQL 5.7, 8.0, 8.4, and MariaDB variants.
+
+**Decision:** Use one supported MySQL release line in local, CI, staging, and production; decide between locally available 8.0 and 8.4 only after checking vendor support and validating server behavior.
+
+**Rationale:**
+- MySQL 8.0.45 and 8.4.8 clients are available locally
+- Full JSON column support
+- Window functions for analytics queries
+- MySQL 5.7 is EOL
+- No MySQL server was running during the audit, so migrations and server compatibility are unverified
+- MariaDB introduces compatibility divergences with some Laravel packages
+
+---
+
+## ADR-005: Laravel Sanctum for API Authentication
+
+**Status:** Proposed
+
+**Context:** Need token-based API authentication. Options: Sanctum, Passport (OAuth2), JWT.
+
+**Decision:** Use Laravel Sanctum where appropriate. Prefer a protected first-party browser session/CSRF flow for the SPA when feasible; use personal access tokens only for clients that need them.
+
+**Rationale:**
+- Sanctum supports first-party SPA authentication and personal access tokens
+- No need for OAuth2 server complexity (Passport) in v1
+- JWT would require custom expiry/rotation logic Sanctum handles natively
+- Sanctum integrates cleanly with WebAuthn — issue token after passkey verification
+
+**Consequences:** Cookie/session behavior across unrelated tenant custom domains and passkey relying-party origins must be resolved before implementation. OAuth2 for third-party clients is out of the initial scope unless a business need is approved.
+
+---
+
+## ADR-006: WebAuthn Library Selection
+
+**Status:** Proposed (to be confirmed in Phase 3)
+
+**Context:** PHP WebAuthn implementation needed. Options: `web-auth/webauthn-lib`, `lbuchs/webauthn`, custom.
+
+**Decision (proposed):** `web-auth/webauthn-lib` (the Web Authentication Framework by Florent Morselli)
+
+**Rationale:**
+- Candidate only; verify current maintenance, supported PHP versions, and WebAuthn protocol coverage during package selection
+
+---
+
+## ADR-007: Queue Driver — Start with the simplest validated driver
+
+**Status:** Proposed
+
+**Context:** Queue driver selection. Options: database, Redis, Beanstalkd, SQS.
+
+**Decision:** A database queue is the simplest initial local option. Add Redis only if measured queue, cache, or session requirements justify the operational dependency.
+
+**Rationale:**
+- Zero extra queue service for local development once the selected database server is available
+- The PHP Redis extension is present, but a Redis server was not verified as running
+- Production driver selection should follow throughput, reliability, and operations requirements
+- SQS: overkill for current scale
+
+---
+
+## ADR-008: No Docker Mandate
+
+**Status:** Accepted
+
+**Context:** Docker adds complexity. OpenServer provides all required services natively on Windows.
+
+**Decision:** Docker is not mandatory. OpenServer is the intended local environment and standard packages are a production option, subject to runtime validation.
+
+**Rationale:**
+- The requested local environment is Windows + OpenServer; service configuration/state was not confirmed during the audit
+- Production is Ubuntu with standard package management
+- Docker would add: Dockerfile maintenance, volume management, networking config
+- Can add Docker Compose later if team grows and onboarding friction becomes a concern
+
+---
+
+## ADR-009: Video Provider Abstraction via Interface
+
+**Status:** Accepted
+
+**Context:** YouTube and private video have fundamentally different workflows. Future providers likely.
+
+**Decision:** `VideoProviderInterface` with `VideoProviderFactory`. Lesson references `VideoAsset`, not provider directly.
+
+**Rationale:**
+- Adding a new video provider (Cloudflare Stream, Mux) requires a new class only
+- No lesson model changes when switching providers
+- Testable via mock provider in tests
+
+---
+
+## ADR-010: Idempotency Keys for All Payments
+
+**Status:** Accepted
+
+**Context:** Payment webhooks can be delivered multiple times by Click/Payme.
+
+**Decision:** Every retryable payment operation has a provider-scoped idempotency key and unique event/transaction constraints. Process state transitions and their ledger/outbox records transactionally.
+
+**Rationale:**
+- Provider delivery is at-least-once; idempotent database transactions prevent duplicate business effects
+- Click and Payme both document retry behavior in their specs
+- Simple key lookup in DB (indexed) is sufficient — no distributed lock needed at current scale
+
+---
+
+## ADR-011: API Versioning at /api/v1/
+
+**Status:** Accepted
+
+**Context:** API will evolve. Frontend and backend are separate repos.
+
+**Decision:** All API routes prefixed with `/api/v1/`. Breaking changes require `/api/v2/`.
+
+**Rationale:**
+- Frontend can pin to v1 while v2 is developed
+- Clear deprecation path
+- Standard industry practice
+
+---
+
+## ADR-012: Soft Deletes on Business Records
+
+**Status:** Proposed
+
+**Context:** Courses, users, enrollments are legally/financially significant.
+
+**Decision:** Use soft deletion selectively for recoverable mutable records. Financial ledger and audit records are append-only; retention/deletion rules depend on legal review.
+
+**Rationale:**
+- Retention durations have not been legally validated
+- Accidental deletion recoverable
+- Audit trail maintained
+
+---
+
+## ADR-013: Resolve Tenant Context from a Validated Host/Path
+
+**Status:** Proposed
+
+**Decision:** The backend resolves a tenant from a normalized, registered domain or approved path. Client-supplied tenant IDs/headers do not confer authority. Any trusted proxy metadata must be stripped/replaced at the proxy and cannot be bypassed.
+
+**Rationale:** Prevents tenant selection from being controlled by an untrusted request field and keeps tenant resolution consistent across browser and API clients.
+
+---
+
+## ADR-014: Authentication Origin for Custom Domains
+
+**Status:** Open
+
+**Context:** WebAuthn relying-party IDs and browser cookies are bound by origin/domain rules; unrelated custom domains do not automatically share passkeys or first-party session cookies.
+
+**Decision:** Pending business and security review. Options include a central EDUVERSE authentication origin with redirects, per-domain re-authentication, or a more constrained custom-domain scope. Do not promise seamless SSO across unrelated domains until this is decided and tested.
