@@ -2,31 +2,95 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Modules\Learning\Models\Enrollment;
+use App\Modules\Parents\Models\ParentChildLink;
+use App\Modules\Telegram\Models\TelegramAccount;
+use App\Modules\Tenancy\Models\Tenant;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, HasUuids, Notifiable, SoftDeletes;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    public const ROLE_CENTER_ADMIN = 'center_admin';
+
+    public const ROLE_TEACHER = 'teacher';
+
+    public const ROLE_STUDENT = 'student';
+
+    protected $fillable = ['name', 'phone', 'email', 'locale', 'timezone'];
+
+    protected $hidden = ['id', 'password', 'remember_token'];
+
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
     protected function casts(): array
     {
         return [
+            'phone_verified_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_platform_admin' => 'boolean',
         ];
+    }
+
+    public function tenants(): BelongsToMany
+    {
+        return $this->belongsToMany(Tenant::class, 'user_tenant_roles')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    public function hasTenantRole(Tenant $tenant, string ...$roles): bool
+    {
+        return $this->tenants()
+            ->where('tenants.id', $tenant->id)
+            ->wherePivotIn('role', $roles)
+            ->exists();
+    }
+
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+
+    public function telegramAccount(): HasOne
+    {
+        return $this->hasOne(TelegramAccount::class);
+    }
+
+    public function activeParents(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'parent_child_links', 'child_user_id', 'parent_user_id')
+            ->wherePivot('status', ParentChildLink::STATUS_ACTIVE);
+    }
+
+    public static function normalizePhone(string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+
+        if (strlen($digits) === 9) {
+            $digits = '998'.$digits;
+        }
+
+        return '+'.$digits;
     }
 }
