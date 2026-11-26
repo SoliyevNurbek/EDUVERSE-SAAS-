@@ -188,27 +188,29 @@ numprocs=2
 redirect_stderr=true
 stdout_logfile=/var/log/eduverse/worker-default.log
 
-[program:eduverse-worker-notifications]
-command=php /var/www/eduverse-backend/artisan queue:work --queue=notifications --sleep=3 --tries=5
-user=www-data
-numprocs=1
-autostart=true
-autorestart=true
-
-[program:eduverse-worker-payments]
-command=php /var/www/eduverse-backend/artisan queue:work --queue=payments --sleep=1 --tries=3
-user=www-data
-numprocs=1
-autostart=true
-autorestart=true
-
-[program:eduverse-worker-video]
-command=php /var/www/eduverse-backend/artisan queue:work --queue=video-processing --sleep=5 --tries=2 --timeout=3600
-user=www-data
-numprocs=1
-autostart=true
-autorestart=true
+; Hozir barcha ishlar (Telegram, email) `default` navbatida. Alohida navbat (notifications,
+; payments, video-processing) faqat kodda `->onQueue(...)` qo'shilgandan keyin ochiladi.
 ```
+
+### Production `.env` (minimum)
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://api.eduverse.uz          # https — markaz botlari avtomatik webhook rejimida ishlaydi
+FRONTEND_URL=https://eduverse.uz
+AUTH_EXPOSE_CODES=false
+QUEUE_CONNECTION=database                # yoki redis
+MAIL_MAILER=smtp                         # MAIL_HOST / MAIL_PORT / MAIL_USERNAME / MAIL_PASSWORD
+MAIL_FROM_ADDRESS=noreply@eduverse.uz
+GOOGLE_CLIENT_ID=...apps.googleusercontent.com   # Authorized JS origin: https://eduverse.uz
+TELEGRAM_BOT_TOKEN=...                   # platforma boti (markaz botlari kabinetdan ulanadi)
+TELEGRAM_BOT_USERNAME=...
+TELEGRAM_WEBHOOK_SECRET=...              # tasodifiy 32+ belgi
+```
+
+Deploydan oldin va keyin: `php artisan eduverse:doctor`. U xavfli sozlama (FAIL) bo'lsa 1 qaytaradi
+va deploy to'xtatilishi kerak. Platforma boti webhooki: `php artisan telegram:webhook`.
 
 ### Laravel Scheduler (Cron)
 

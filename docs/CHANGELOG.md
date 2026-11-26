@@ -1,5 +1,10 @@
 # EDUVERSE Documentation Changelog
 
+## 2026-11-26 — Production tayyorgarligi
+
+- `php artisan eduverse:doctor`: xavfli sozlamalar (debug, ochiq kodlar, http, log mailer, sync navbat) production'da FAIL; integratsiyalar va navbat holati WARN.
+- DEPLOYMENT.md: production `.env` minimumi; supervisor bo'limi haqiqiy `default` navbatga moslandi.
+
 ## 2026-11-26 — Sayt ichidagi bildirishnomalar va email zaxira kanali
 
 - Yangi `Notifications` moduli: har bir hodisa `user_notifications` jadvaliga yoziladi; topbar'da qo'ng'iroqcha (o'qilmaganlar soni, «barchasini o'qish»).

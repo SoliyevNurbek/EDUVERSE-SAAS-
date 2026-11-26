@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Shared\Console\EduverseDoctor;
 use App\Modules\Telegram\Console\PollTelegramUpdates;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands([
         PollTelegramUpdates::class,
+        EduverseDoctor::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         //
