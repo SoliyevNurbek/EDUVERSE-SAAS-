@@ -44,6 +44,12 @@ class TenantTelegramBot extends Model
         return TelegramAccount::keyFor($this->tenant_id);
     }
 
+    /** Telegram 401 Unauthorized — token @BotFather da bekor qilingan, bot ishlamaydi. */
+    public static function isRevokedTokenError(\Throwable $e): bool
+    {
+        return str_contains($e->getMessage(), 'Unauthorized');
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;

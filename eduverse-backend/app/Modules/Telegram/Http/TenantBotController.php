@@ -102,7 +102,11 @@ class TenantBotController extends Controller
             TelegramBot::forTenant($bot)->sendMessage($account->chat_id, "✅ Sinov xabari: {$tenant->name} boti EDUVERSE bilan to'g'ri ishlayapti.");
             $bot->update(['status' => TenantTelegramBot::STATUS_ACTIVE, 'last_error' => null]);
         } catch (Throwable $e) {
-            $bot->update(['status' => TenantTelegramBot::STATUS_ERROR, 'last_error' => mb_substr($e->getMessage(), 0, 500)]);
+            // Faqat token bekor qilingan bo'lsa bot o'chiriladi; vaqtinchalik xato holatni o'zgartirmaydi.
+            $bot->update([
+                'status' => TenantTelegramBot::isRevokedTokenError($e) ? TenantTelegramBot::STATUS_ERROR : $bot->status,
+                'last_error' => mb_substr($e->getMessage(), 0, 500),
+            ]);
 
             throw ValidationException::withMessages(['bot' => 'Xabar yuborilmadi: '.$e->getMessage()]);
         }

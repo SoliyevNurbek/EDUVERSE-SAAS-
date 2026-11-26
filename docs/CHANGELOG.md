@@ -1,5 +1,13 @@
 # EDUVERSE Documentation Changelog
 
+## 2026-11-26 — Senior ko'rik: xavfsizlik va barqarorlik tuzatishlari
+
+- Xavfsizlik: tasdiqlanmagan hisobga Google orqali kirilganda begona odam qo'ygan parol, ism va tokenlar bekor qilinadi (oldindan egallab olish hujumi yopildi).
+- Kirish limiti: IP almashtirib bitta hisobga parol tanlashga qarshi email bo'yicha soatiga 30 urinish.
+- Markaz boti: vaqtinchalik Telegram xatosi botni o'chirmaydi; faqat token bekor qilinganda (401) bot «xatolik» holatiga o'tadi.
+- Telegram ulanishida tenant_id qat'iy solishtiruvi drayverdan qat'iy nazar bir xil ishlaydi.
+- README: navbat ishlovchisi, rejalashtiruvchi va `telegram:poll` ni ishga tushirish.
+
 ## 2026-11-26 — Email/Google kirish, markaz Telegram botlari, Ivory & Ink dizayni
 
 - Kirish: email+parol (6 xonali kod bilan tasdiqlash, parolni tiklash) va Google Identity Services. Telefon OTP `AUTH_PHONE_OTP=false` bilan o'chiq. A'zo qo'shish, guruhga o'quvchi, ota-ona bog'lash va markaz egasi endi email orqali.

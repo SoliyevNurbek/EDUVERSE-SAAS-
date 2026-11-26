@@ -127,6 +127,40 @@ class AuthTest extends EduverseTestCase
         $this->assertNotNull($existing->refresh()->google_id);
     }
 
+    public function test_google_sign_in_discards_password_set_by_unverified_registrant(): void
+    {
+        // Hujumchi qurbonning emaili bilan ro'yxatdan o'tadi, lekin kodni tasdiqlay olmaydi.
+        $this->register('qurbon@gmail.com', 'Hujum123')->assertOk();
+
+        config(['services.google.client_id' => 'client-123']);
+        Http::fake(['oauth2.googleapis.com/*' => Http::response([
+            'iss' => 'accounts.google.com', 'aud' => 'client-123', 'sub' => 'g-9', 'email' => 'qurbon@gmail.com',
+            'email_verified' => 'true', 'name' => 'Haqiqiy Egasi', 'exp' => (string) (time() + 600),
+        ])]);
+
+        $this->postJson('/api/v1/auth/google', ['credential' => 'jwt'])->assertOk()
+            ->assertJsonPath('data.user.has_password', false)
+            ->assertJsonPath('data.user.name', 'Haqiqiy Egasi');
+
+        // Hujumchi qo'ygan parol endi ishlamaydi.
+        $this->postJson('/api/v1/auth/login', ['email' => 'qurbon@gmail.com', 'password' => 'Hujum123'])->assertUnprocessable();
+    }
+
+    public function test_google_keeps_password_of_verified_account(): void
+    {
+        $user = User::factory()->create(['email' => 'egasi@gmail.com', 'password' => 'Parol123', 'email_verified_at' => now()]);
+
+        config(['services.google.client_id' => 'client-123']);
+        Http::fake(['oauth2.googleapis.com/*' => Http::response([
+            'iss' => 'accounts.google.com', 'aud' => 'client-123', 'sub' => 'g-10', 'email' => 'egasi@gmail.com',
+            'email_verified' => 'true', 'exp' => (string) (time() + 600),
+        ])]);
+
+        $this->postJson('/api/v1/auth/google', ['credential' => 'jwt'])->assertOk()->assertJsonPath('data.user.has_password', true);
+        $this->postJson('/api/v1/auth/login', ['email' => 'egasi@gmail.com', 'password' => 'Parol123'])->assertOk();
+        $this->assertSame('g-10', $user->refresh()->google_id);
+    }
+
     public function test_google_rejects_bad_tokens(): void
     {
         config(['services.google.client_id' => 'client-123']);

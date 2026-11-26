@@ -118,6 +118,34 @@ class TenantTelegramBotTest extends EduverseTestCase
         $this->assertSame('platform', TelegramMessage::where('idempotency_key', 'k3')->value('bot_key'));
     }
 
+    public function test_transient_error_keeps_bot_active_but_revoked_token_disables_it(): void
+    {
+        $send = null;
+        Http::fake([
+            'api.telegram.org/*/getMe' => Http::response(['ok' => true, 'result' => ['id' => 777, 'username' => 'bilim_markaz_bot']]),
+            'api.telegram.org/*/sendMessage' => function () use (&$send) {
+                return $send;
+            },
+            'api.telegram.org/*' => Http::response(['ok' => true, 'result' => true]),
+        ]);
+        $tenant = $this->tenant();
+        $admin = $this->member($tenant, User::ROLE_CENTER_ADMIN);
+        $this->actingAs($admin)->putJson('/api/v1/t/markaz/admin/telegram-bot', ['token' => self::TOKEN])->assertOk();
+        $bot = TenantTelegramBot::first();
+        TelegramAccount::create(['user_id' => $admin->id, 'bot_key' => $bot->botKey(), 'tenant_id' => $tenant->id, 'chat_id' => '1', 'linked_at' => now()]);
+
+        // Tarmoq yoki Telegram tomonidagi vaqtinchalik xato — bot faol qoladi.
+        $send = Http::response(['ok' => false, 'description' => 'Too Many Requests: retry after 5'], 429);
+        $this->actingAs($admin)->postJson('/api/v1/t/markaz/admin/telegram-bot/test')->assertUnprocessable();
+        $this->assertSame(TenantTelegramBot::STATUS_ACTIVE, $bot->refresh()->status);
+
+        $send = Http::response(['ok' => false, 'description' => 'Unauthorized'], 401);
+
+        // Token @BotFather da bekor qilingan — bot o'chadi, xabarlar platforma botiga o'tadi.
+        $this->actingAs($admin)->postJson('/api/v1/t/markaz/admin/telegram-bot/test')->assertUnprocessable();
+        $this->assertSame(TenantTelegramBot::STATUS_ERROR, $bot->refresh()->status);
+    }
+
     public function test_parent_of_enrolled_child_can_link_center_bot(): void
     {
         $this->fakeTelegram();

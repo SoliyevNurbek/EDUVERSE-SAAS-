@@ -65,6 +65,9 @@ C. Luxury dizayn
 - [x] C2 AppShell, bosh sahifa, kirish sahifasi, kurs kartalari
 - [x] C3 lint/build, smoke, docs, commit
 
+D. Senior ko'rik (2026-11-26)
+- [x] D1 Google pre-hijack tuzatildi, login limiti, bot holati, README ishga tushirish
+
 ## Keyingi qadamlar (navbat bo'yicha)
 1. [x] OpenServer yoqildi, MySQL ulandi (migratsiyalar bor)
 2. [ ] Frontend: smoke test'ni avtomatlashtirish

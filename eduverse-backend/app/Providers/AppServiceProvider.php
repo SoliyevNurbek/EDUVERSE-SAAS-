@@ -54,6 +54,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth-login', fn (Request $request) => [
             Limit::perMinute(20)->by('ip:'.$request->ip())->response($message),
             Limit::perMinute(5)->by($email($request).'|'.$request->ip())->response($message),
+            // IP almashtirib bitta hisobga parol tanlashga qarshi.
+            Limit::perHour(30)->by($email($request))->response($message),
         ]);
 
         RateLimiter::for('otp-verify', fn (Request $request) => Limit::perMinute(10)->by($request->ip())->response($message));

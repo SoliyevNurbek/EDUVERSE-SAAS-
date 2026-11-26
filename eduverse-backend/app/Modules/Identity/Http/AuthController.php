@@ -167,6 +167,14 @@ class AuthController extends Controller
                 ?? User::where('email', $profile['email'])->lockForUpdate()->first()
                 ?? new User(['email' => $profile['email'], 'name' => $profile['name'] ?: 'Foydalanuvchi']);
 
+            // Tasdiqlanmagan hisobning paroli va ismini email egasi emas, boshqa odam qo'ygan bo'lishi
+            // mumkin (oldindan egallab olish hujumi). Google emailni tasdiqlagani uchun ular bekor qilinadi.
+            if ($user->exists && ! $user->email_verified_at) {
+                $user->password = null;
+                $user->name = $profile['name'] ?: $user->name;
+                $user->tokens()->delete();
+            }
+
             // Google emailni tasdiqlagan — mavjud email hisobiga Google bog'lanadi.
             $user->google_id ??= $profile['sub'];
             $user->avatar_url = $profile['picture'] ?? $user->avatar_url;

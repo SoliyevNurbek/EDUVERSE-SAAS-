@@ -37,7 +37,10 @@ class PollTelegramUpdates extends Command
                     }
                     $bot->forceFill(['status' => TenantTelegramBot::STATUS_ACTIVE, 'last_error' => null])->save();
                 } catch (Throwable $e) {
-                    $bot->forceFill(['status' => TenantTelegramBot::STATUS_ERROR, 'last_error' => mb_substr($e->getMessage(), 0, 500)])->save();
+                    $bot->forceFill([
+                        'status' => TenantTelegramBot::isRevokedTokenError($e) ? TenantTelegramBot::STATUS_ERROR : $bot->status,
+                        'last_error' => mb_substr($e->getMessage(), 0, 500),
+                    ])->save();
                     $this->warn("@{$bot->bot_username}: {$e->getMessage()}");
                 }
             });

@@ -37,13 +37,19 @@ class TelegramUpdateHandler
         }
     }
 
+    /** Baza drayveriga qarab tenant_id satr bo'lib kelishi mumkin — qat'iy solishtirish uchun. */
+    private function intOrNull(mixed $value): ?int
+    {
+        return $value === null ? null : (int) $value;
+    }
+
     private function link(string $chatId, string $token, ?string $username, ?TenantTelegramBot $bot, string $center): string
     {
         return DB::transaction(function () use ($chatId, $token, $username, $bot, $center) {
             $link = TelegramLinkToken::where('token_hash', hash('sha256', $token))->lockForUpdate()->first();
 
             // Token boshqa bot uchun berilgan bo'lsa ham rad etiladi.
-            if (! $link || $link->used_at || $link->expires_at->isPast() || $link->tenant_id !== $bot?->tenant_id) {
+            if (! $link || $link->used_at || $link->expires_at->isPast() || $this->intOrNull($link->tenant_id) !== $this->intOrNull($bot?->tenant_id)) {
                 return '❌ Havola eskirgan yoki noto\'g\'ri. Saytda yangi havola oling.';
             }
 

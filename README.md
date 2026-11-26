@@ -42,6 +42,20 @@ php artisan migrate
 php artisan serve --port=8000
 ```
 
+Background workers. Without them, Telegram notifications stay queued and are never sent.
+Email codes are sent immediately and do not need a worker.
+Run each in its own terminal from `eduverse-backend`:
+
+```powershell
+php artisan queue:work --tries=3   # sends queued Telegram messages
+php artisan schedule:work          # lesson reminders every 5 min, timetable extension nightly
+php artisan telegram:poll          # local only: center bots receive /start without an HTTPS webhook
+```
+
+In production, use one cron entry (`* * * * * php artisan schedule:run`) and a
+supervised `queue:work`. Set an `https://` `APP_URL` so center bots use webhooks
+and `telegram:poll` is not needed.
+
 Run checks from each app directory with `npm run build`, `npm run lint`, and
 `php artisan test`. PHP is not on PATH under OpenServer; call it as
 `D:\OSPanel\modules\PHP-8.4\php.exe` or open the OpenServer console.
