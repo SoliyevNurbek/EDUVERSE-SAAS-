@@ -63,6 +63,12 @@ class LearningService
         }
     }
 
+    /** To'lov bekor qilinganda kursga kirish yopiladi (progress saqlanib qoladi). */
+    public function deactivate(Enrollment $enrollment): void
+    {
+        $enrollment->forceFill(['status' => Enrollment::STATUS_CANCELLED])->save();
+    }
+
     public function recordProgress(Enrollment $enrollment, Lesson $lesson, int $watchedSeconds, bool $completed): LessonProgress
     {
         $progress = LessonProgress::firstOrNew([

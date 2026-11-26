@@ -18,10 +18,21 @@
       HTTP smoke test (SQLite bilan): OTP, katalog, studio (kurs→bo'lim→YouTube dars→nashr),
       yozilish, progress, ota-ona, admin, platforma, to'lov tasdiqlash, tenantlararo 403 — hammasi ishladi
 
+## TUGADI: To'lov bosqichi (2026-11-26)
+Qaror (foydalanuvchi): hozircha to'lov **chek orqali** tekshiriladi; Click/Payme kodi yoziladi, lekin o'chiq (keyin ulanadi).
+- [x] B1 migratsiya `2026_11_26_000002`: tenants.payment_instructions; payment_intents.receipt_*; payment_transactions jadvali
+- [x] B2 `PaymentSettlement` servisi (idempotent markPaid + PaymentSucceeded event), confirm shu orqali
+- [x] B3 Chek: POST/GET `/payments/{id}/receipt` (private disk, jpg/png/webp/pdf ≤5MB, faqat egasi/markaz admini); confirm chek talab qiladi (PAYMENT_REQUIRE_RECEIPT)
+- [x] B4 Provider interfeysi + Registry + ClickProvider + PaymeProvider (CLICK_ENABLED/PAYME_ENABLED=false), webhooklar o'chiq bo'lsa 404
+- [x] B5 Testlar: PaymentReceiptTest, ClickWebhookTest, PaymeWebhookTest (37/37 o'tdi)
+- [x] F1 api.ts: FormData upload + blob yuklab olish
+- [x] F2 Kurs sahifasi + O'quvchi to'lovlari: chek yuklash; Markaz admin: chekni ko'rish, sozlamada to'lov rekvizitlari
+- [x] F3 lint/build, MySQL'da migrate, smoke test (MySQL bilan), docs, commit
+
 ## Keyingi qadamlar (navbat bo'yicha)
-1. [ ] OpenServer yoqib MySQL'da `migrate --seed` va brauzerda qo'lda tekshirish
-2. [ ] Frontend: smoke test'ni avtomatlashtirish (backend Feature testlariga payment flow testi)
-3. [ ] Click / Payme provider adapterlari + webhook imzo tekshiruvi
+1. [x] OpenServer yoqildi, MySQL ulandi (migratsiyalar bor)
+2. [ ] Frontend: smoke test'ni avtomatlashtirish
+3. [~] Click / Payme — kod tayyor va testlangan, O'CHIQ. Ulash uchun: shartnoma → .env kalitlar → *_ENABLED=true → kabinetda webhook URL → sandbox test (docs/PAYMENT_ARCHITECTURE.md §11)
 4. [ ] WebAuthn / passkey
 5. [ ] Attendance, Scheduling, Assessment (test/uy vazifa)
 6. [ ] Telegram eslatmalar (queue + retry), haftalik hisobot

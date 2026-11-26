@@ -11,6 +11,7 @@ export interface TenantSummary {
   phone?: string | null
   telegram_url?: string | null
   website_url?: string | null
+  payment_instructions?: string | null
   courses_count?: number
 }
 
@@ -104,6 +105,7 @@ export interface CourseDetail extends CourseSummary {
   sections: Section[]
   enrollment?: Enrollment | null
   completed_lesson_ids?: string[]
+  pending_payment?: Payment | null
 }
 
 export interface Lesson extends LessonOutline {
@@ -118,13 +120,20 @@ export interface Payment {
   provider: 'manual' | 'click' | 'payme'
   amount: string
   currency: string
-  status: 'pending' | 'paid' | 'rejected'
+  status: 'pending' | 'paid' | 'rejected' | 'cancelled'
   payer_note: string | null
   review_note: string | null
   paid_at: string | null
   created_at: string | null
   course: { id: string; title: string } | null
   payer: UserSummary | null
+  receipt: { name: string; mime: string; size: number; uploaded_at: string | null } | null
+  payment_instructions?: string | null
+}
+
+export interface PaymentMethod {
+  key: 'manual' | 'click' | 'payme'
+  label: string
 }
 
 export interface ChildSummary {

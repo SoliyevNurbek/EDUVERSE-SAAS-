@@ -55,6 +55,7 @@ class TenantAdminController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
             'telegram_url' => ['nullable', 'url:https', 'max:255'],
             'website_url' => ['nullable', 'url:http,https', 'max:255'],
+            'payment_instructions' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $tenant->update($data);

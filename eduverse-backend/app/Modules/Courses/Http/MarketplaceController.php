@@ -7,6 +7,7 @@ use App\Modules\Courses\Models\Category;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Learning\Services\LearningService;
+use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Shared\Present;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Database\Eloquent\Builder;
@@ -73,11 +74,15 @@ class MarketplaceController extends Controller
         $user = $request->user('sanctum');
         $enrollment = $user ? $course->enrollments()->where('user_id', $user->id)->first() : null;
         $fullAccess = $user && $enrollment?->isActive();
+        $pending = $enrollment && ! $enrollment->isActive()
+            ? PaymentIntent::where('enrollment_id', $enrollment->id)->where('status', PaymentIntent::STATUS_PENDING)->latest()->first()
+            : null;
 
         return response()->json([
             'data' => Present::courseDetail($course, (bool) $fullAccess) + [
                 'enrollment' => $enrollment ? Present::enrollment($enrollment) : null,
                 'completed_lesson_ids' => $user && $enrollment ? $learning->completedLessonIds($user, $course) : [],
+                'pending_payment' => $pending ? Present::payment($pending->load('course', 'user', 'tenant'), withInstructions: true) : null,
             ],
         ]);
     }

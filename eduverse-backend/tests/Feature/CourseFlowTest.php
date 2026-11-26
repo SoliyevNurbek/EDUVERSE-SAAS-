@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Video\Services\YouTubeService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 class CourseFlowTest extends EduverseTestCase
 {
@@ -120,6 +122,14 @@ class CourseFlowTest extends EduverseTestCase
 
         // O'quvchi to'lovni o'zi tasdiqlay olmaydi.
         $this->postJson("/api/v1/t/markaz/admin/payments/{$payment}/confirm")->assertForbidden();
+
+        // Chek yuklanmaguncha admin ham tasdiqlay olmaydi.
+        $this->actingAs($admin)->postJson("/api/v1/t/markaz/admin/payments/{$payment}/confirm")->assertUnprocessable();
+
+        Storage::fake('local');
+        $this->actingAs($student)->post("/api/v1/payments/{$payment}/receipt", [
+            'receipt' => UploadedFile::fake()->image('chek.png'),
+        ], ['Accept' => 'application/json'])->assertOk();
 
         $this->actingAs($admin)->postJson("/api/v1/t/markaz/admin/payments/{$payment}/confirm")
             ->assertOk()->assertJsonPath('data.status', 'paid');

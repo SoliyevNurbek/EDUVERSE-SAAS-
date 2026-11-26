@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthContext'
 import { api } from '@/lib/api'
 import { formatDuration, formatPrice, levelLabels } from '@/lib/format'
-import type { CourseDetail, Enrollment, LessonOutline, Payment } from '@/lib/types'
+import type { CourseDetail, Enrollment, LessonOutline, Payment, PaymentMethod } from '@/lib/types'
+import { ReceiptUploader } from '@/shared/components/ReceiptUploader'
 import { YouTubePlayer, VideoCredit } from '@/shared/components/YouTubePlayer'
 import { Badge, Card, ErrorBox, Field, Loading, Progress, SuccessBox, Textarea } from '@/shared/components/ui'
 
@@ -14,6 +15,7 @@ interface EnrollResult {
   enrollment: Enrollment
   payment: Payment | null
   payment_instructions: string | null
+  payment_methods: PaymentMethod[]
 }
 
 export function CourseDetailPage() {
@@ -45,6 +47,7 @@ export function CourseDetailPage() {
   const enrollment = c.enrollment
   const active = enrollment?.status === 'active'
   const pending = enrollment?.status === 'pending_payment'
+  const pendingPayment = c.pending_payment ?? (enroll.data?.data.payment?.status === 'pending' ? enroll.data.data.payment : null)
   const completed = new Set(c.completed_lesson_ids ?? [])
   const allLessons = c.sections.flatMap((s) => s.lessons)
   const firstOpen = allLessons.find((l) => active || l.is_preview)
@@ -166,39 +169,39 @@ export function CourseDetailPage() {
 
           {!active && user && (
             <>
-              {!c.is_free && (
-                <Field label="To'lov izohi" hint="Masalan: chek raqami yoki to'lov sanasi">
+              {!c.is_free && !(pending && pendingPayment) && (
+                <Field label="To'lov izohi (ixtiyoriy)" hint="Masalan: to'lov sanasi yoki karta egasining ismi">
                   <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className="min-h-16" />
                 </Field>
               )}
-              <Button size="lg" onClick={() => enroll.mutate()} disabled={enroll.isPending}>
-                {enroll.isPending
-                  ? 'Yuborilmoqda…'
-                  : c.is_free
-                    ? 'Bepul yozilish'
-                    : pending
-                      ? "To'lov izohini yangilash"
-                      : "Kursga yozilish (to'lov)"}
-              </Button>
+              {!(pending && pendingPayment) && (
+                <Button size="lg" onClick={() => enroll.mutate()} disabled={enroll.isPending}>
+                  {enroll.isPending ? 'Yuborilmoqda…' : c.is_free ? 'Bepul yozilish' : "Kursga yozilish (to'lov)"}
+                </Button>
+              )}
             </>
           )}
 
           {enroll.error && <ErrorBox error={enroll.error} />}
           {enroll.data?.message && <SuccessBox>{enroll.data.message}</SuccessBox>}
 
-          {pending && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-              <p className="font-medium">To'lov tekshirilmoqda</p>
-              <p className="mt-1">
-                {enroll.data?.data.payment_instructions ??
-                  "To'lovni o'quv markaziga amalga oshiring. Markaz tasdiqlagach kurs avtomatik ochiladi."}
-              </p>
+          {pending && pendingPayment && (
+            <div className="grid gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <div>
+                <p className="font-medium">
+                  {pendingPayment.receipt ? "Chek yuborildi — markaz tekshirmoqda" : "1-qadam: to'lovni amalga oshiring"}
+                </p>
+                {!pendingPayment.receipt && <p className="mt-1">2-qadam: to'lov chekini (skrinshot yoki PDF) yuklang.</p>}
+              </div>
+              <ReceiptUploader payment={pendingPayment} />
             </div>
           )}
 
-          <p className="text-xs text-muted-foreground">
-            Click va Payme orqali onlayn to'lov tez orada qo'shiladi. Hozircha to'lovni markaz qo'lda tasdiqlaydi.
-          </p>
+          {!c.is_free && (
+            <p className="text-xs text-muted-foreground">
+              Hozircha to'lov chek orqali tekshiriladi. Click va Payme orqali onlayn to'lov keyinroq ulanadi.
+            </p>
+          )}
         </Card>
       </aside>
     </div>

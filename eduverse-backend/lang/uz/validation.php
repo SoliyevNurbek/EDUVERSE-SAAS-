@@ -23,6 +23,9 @@ return [
         'file' => ':Attribute kamida :min kilobayt bo\'lishi kerak.',
     ],
     'numeric' => ':Attribute son bo\'lishi kerak.',
+    'file' => ':Attribute fayl bo\'lishi kerak.',
+    'mimes' => ':Attribute quyidagi turdagi fayl bo\'lishi kerak: :values.',
+    'uploaded' => ':Attribute yuklanmadi. Fayl hajmini tekshiring.',
     'regex' => ':Attribute formati noto\'g\'ri.',
     'required' => ':Attribute maydonini to\'ldiring.',
     'string' => ':Attribute matn bo\'lishi kerak.',
@@ -31,6 +34,9 @@ return [
     'uuid' => ':Attribute noto\'g\'ri identifikator.',
 
     'attributes' => [
+        'receipt' => 'To\'lov cheki',
+        'payment_instructions' => 'to\'lov rekvizitlari',
+        'provider' => 'to\'lov usuli',
         'phone' => 'telefon raqami',
         'owner_phone' => 'egasining telefon raqami',
         'owner_name' => 'egasining ismi',

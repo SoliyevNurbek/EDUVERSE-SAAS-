@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthContext'
-import { api } from '@/lib/api'
-import { formatDate, formatPrice, paymentStatusLabels, roleLabels } from '@/lib/format'
+import { api, openProtectedFile } from '@/lib/api'
+import { formatDate, formatFileSize, formatPrice, paymentStatusLabels, roleLabels } from '@/lib/format'
 import type { Member, Payment, Role, TenantSummary } from '@/lib/types'
 import { TenantSelect } from '@/shared/components/TenantSelect'
 import { Badge, Card, Empty, ErrorBox, Field, Input, Loading, PageHeader, Select, Stat, SuccessBox, Textarea } from '@/shared/components/ui'
@@ -86,6 +86,8 @@ function PaymentsTab({ slug }: { slug: string }) {
     queryFn: async () => (await api<Payment[]>(`/t/${slug}/admin/payments`, { query: { status } })).data,
   })
 
+  const [viewError, setViewError] = useState<unknown>(null)
+
   const decide = useMutation({
     mutationFn: ({ id, decision, note }: { id: string; decision: 'confirm' | 'reject'; note?: string }) =>
       api(`/t/${slug}/admin/payments/${id}/${decision}`, { method: 'POST', body: { note } }),
@@ -98,11 +100,13 @@ function PaymentsTab({ slug }: { slug: string }) {
         <option value="pending">Tekshirilmoqda</option>
         <option value="paid">To'langan</option>
         <option value="rejected">Rad etilgan</option>
+        <option value="cancelled">Bekor qilingan</option>
         <option value="">Barchasi</option>
       </Select>
       {payments.isLoading && <Loading />}
       {payments.error && <ErrorBox error={payments.error} />}
       {decide.error && <ErrorBox error={decide.error} />}
+      {viewError != null && <ErrorBox error={viewError} />}
       {decide.data?.message && <SuccessBox>{decide.data.message}</SuccessBox>}
       {payments.data?.length === 0 && <Empty title="To'lovlar yo'q" />}
       {payments.data?.map((p) => (
@@ -111,13 +115,33 @@ function PaymentsTab({ slug }: { slug: string }) {
             <p className="font-medium">{p.payer?.name} <span className="text-sm text-muted-foreground">{p.payer?.phone}</span></p>
             <p className="text-sm text-muted-foreground">{p.course?.title} · {formatDate(p.created_at)}</p>
             {p.payer_note && <p className="mt-1 text-sm">Izoh: {p.payer_note}</p>}
+            {p.receipt ? (
+              <button
+                type="button"
+                className="mt-1 text-sm font-medium text-primary underline underline-offset-2"
+                onClick={() => {
+                  setViewError(null)
+                  openProtectedFile(`/payments/${p.id}/receipt`).catch(setViewError)
+                }}
+              >
+                Chekni ko'rish ({formatFileSize(p.receipt.size)}, {formatDate(p.receipt.uploaded_at)})
+              </button>
+            ) : (
+              p.status === 'pending' && <p className="mt-1 text-sm text-amber-700">Chek hali yuklanmagan</p>
+            )}
             {p.review_note && <p className="mt-1 text-xs text-muted-foreground">Javob: {p.review_note}</p>}
           </div>
           <p className="font-semibold">{formatPrice(p.amount, p.currency)}</p>
           <Badge tone={p.status === 'paid' ? 'success' : p.status === 'rejected' ? 'danger' : 'warning'}>{paymentStatusLabels[p.status]}</Badge>
           {p.status === 'pending' && (
             <div className="flex gap-2">
-              <Button onClick={() => decide.mutate({ id: p.id, decision: 'confirm' })} disabled={decide.isPending}>Tasdiqlash</Button>
+              <Button
+                onClick={() => decide.mutate({ id: p.id, decision: 'confirm' })}
+                disabled={decide.isPending || !p.receipt}
+                title={p.receipt ? undefined : "Avval o'quvchi chekni yuklashi kerak"}
+              >
+                Tasdiqlash
+              </Button>
               <Button
                 variant="outline"
                 onClick={() => {
@@ -239,6 +263,7 @@ function SettingsTab({ slug, tenant }: { slug: string; tenant: TenantSummary }) 
     phone: tenant.phone ?? '',
     telegram_url: tenant.telegram_url ?? '',
     website_url: tenant.website_url ?? '',
+    payment_instructions: tenant.payment_instructions ?? '',
   }))
 
   const save = useMutation({
@@ -264,6 +289,17 @@ function SettingsTab({ slug, tenant }: { slug: string; tenant: TenantSummary }) 
         <Field label="Telefon"><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
         <Field label="Telegram kanal havolasi" hint="https://t.me/..."><Input type="url" value={form.telegram_url} onChange={(e) => setForm({ ...form, telegram_url: e.target.value })} /></Field>
         <Field label="Veb-sayt"><Input type="url" value={form.website_url} onChange={(e) => setForm({ ...form, website_url: e.target.value })} /></Field>
+        <Field
+          label="To'lov rekvizitlari"
+          hint="O'quvchiga to'lov paytida ko'rsatiladi: karta raqami, karta egasi, kassa manzili va h.k."
+        >
+          <Textarea
+            value={form.payment_instructions}
+            maxLength={2000}
+            placeholder={"Masalan: Karta 8600 **** **** 1234 (Bilim MChJ). To'lovdan so'ng chekni yuklang."}
+            onChange={(e) => setForm({ ...form, payment_instructions: e.target.value })}
+          />
+        </Field>
         <div className="md:col-span-2">
           <Field label="Tavsif"><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
         </div>

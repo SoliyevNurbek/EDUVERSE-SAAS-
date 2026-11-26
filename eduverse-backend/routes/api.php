@@ -6,6 +6,8 @@ use App\Modules\Identity\Http\AuthController;
 use App\Modules\Learning\Http\LearningController;
 use App\Modules\Parents\Http\ParentController;
 use App\Modules\Payments\Http\PaymentController;
+use App\Modules\Payments\Http\Webhooks\ClickWebhookController;
+use App\Modules\Payments\Http\Webhooks\PaymeWebhookController;
 use App\Modules\Telegram\Http\TelegramController;
 use App\Modules\Tenancy\Http\PlatformController;
 use App\Modules\Tenancy\Http\TenantAdminController;
@@ -34,6 +36,11 @@ Route::prefix('v1')->group(function () {
     Route::get('marketplace/tenants/{tenant}', [MarketplaceController::class, 'tenant']);
 
     // Telegram webhook (maxfiy sarlavha bilan himoyalangan)
+    // To'lov provayderlari (CLICK_ENABLED / PAYME_ENABLED o'chiq bo'lsa 404)
+    Route::post('webhooks/click/prepare', [ClickWebhookController::class, 'prepare'])->middleware('throttle:120,1');
+    Route::post('webhooks/click/complete', [ClickWebhookController::class, 'complete'])->middleware('throttle:120,1');
+    Route::post('webhooks/payme', PaymeWebhookController::class)->middleware('throttle:120,1');
+
     Route::post('webhooks/telegram', [TelegramController::class, 'webhook'])->middleware('throttle:120,1');
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -45,6 +52,9 @@ Route::prefix('v1')->group(function () {
         Route::post('courses/{course}/enroll', [LearningController::class, 'enroll']);
         Route::get('student/courses', [LearningController::class, 'myCourses']);
         Route::get('student/payments', [PaymentController::class, 'mine']);
+        Route::post('payments/{payment}/receipt', [PaymentController::class, 'uploadReceipt'])->middleware('throttle:20,1');
+        Route::get('payments/{payment}/receipt', [PaymentController::class, 'receipt']);
+        Route::post('payments/{payment}/checkout', [PaymentController::class, 'checkout'])->middleware('throttle:20,1');
         Route::get('student/parent-requests', [ParentController::class, 'incoming']);
         Route::post('student/parent-requests/{link}', [ParentController::class, 'respond']);
         Route::get('lessons/{lesson}', [LearningController::class, 'lesson']);

@@ -25,11 +25,17 @@ return [
     ],
 
     'payments' => [
-        // Hozircha qo'lda tasdiqlash ishlaydi. Click/Payme uchun shartnoma va kalitlar kerak.
+        // Hozircha to'lov CHEK orqali tekshiriladi: o'quvchi chekni yuklaydi, markaz admini tasdiqlaydi.
+        // Click/Payme kodi tayyor, lekin shartnoma va kalitlar olingach yoqiladi.
+        // Markaz o'z rekvizitlarini (Markaz admin → Sozlamalar) yozmagan bo'lsa, shu matn ko'rsatiladi.
         'manual_instructions' => env(
             'PAYMENT_MANUAL_INSTRUCTIONS',
-            "To'lovni o'quv markazining kartasiga yoki kassasiga amalga oshiring va izohda chek raqamini yozing. Markaz to'lovni tasdiqlagach, kurs avtomatik ochiladi.",
+            "To'lovni o'quv markazining kartasiga yoki kassasiga amalga oshiring va to'lov chekini (skrinshot yoki PDF) shu yerga yuklang. Markaz chekni tekshirib tasdiqlagach, kurs avtomatik ochiladi.",
         ),
+        // true — admin chek yuklanmagan to'lovni tasdiqlay olmaydi.
+        'require_receipt' => (bool) env('PAYMENT_REQUIRE_RECEIPT', true),
+        'receipt_disk' => env('PAYMENT_RECEIPT_DISK', 'local'), // storage/app/private — ommaga ochiq emas
+        'receipt_max_kb' => (int) env('PAYMENT_RECEIPT_MAX_KB', 5120),
         'click' => [
             'enabled' => (bool) env('CLICK_ENABLED', false),
             'service_id' => env('CLICK_SERVICE_ID'),
@@ -42,6 +48,8 @@ return [
             'merchant_id' => env('PAYME_MERCHANT_ID'),
             'key' => env('PAYME_KEY'),
             'test_mode' => (bool) env('PAYME_TEST_MODE', true),
+            // Payme kabinetida "hisob" maydoni nomi shunday sozlanishi kerak.
+            'account_field' => env('PAYME_ACCOUNT_FIELD', 'order_id'),
         ],
     ],
 ];

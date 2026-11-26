@@ -51,14 +51,16 @@ export async function api<T>(
   const headers: Record<string, string> = { Accept: 'application/json' }
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  const isForm = options.body instanceof FormData
+  // FormData uchun Content-Type ni brauzer o'zi (boundary bilan) qo'yadi.
+  if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
 
   let response: Response
   try {
     response = await fetch(url, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: isForm ? (options.body as FormData) : options.body !== undefined ? JSON.stringify(options.body) : undefined,
     })
   } catch {
     throw new ApiError(0, "Server bilan aloqa yo'q. Backend ishga tushirilganini tekshiring.")
@@ -76,4 +78,28 @@ export async function api<T>(
   }
 
   return payload as ApiEnvelope<T>
+}
+
+/** Himoyalangan faylni (masalan, to'lov cheki) token bilan yuklab, yangi oynada ochadi. */
+export async function openProtectedFile(path: string): Promise<void> {
+  // Oynani darhol ochamiz — aks holda brauzer popup'ni bloklaydi.
+  const win = window.open('', '_blank')
+  const headers: Record<string, string> = { Accept: '*/*' }
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  try {
+    const response = await fetch(new URL(BASE_URL + path, window.location.origin), { headers })
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}))
+      throw new ApiError(response.status, payload.message ?? `Fayl ochilmadi (${response.status}).`)
+    }
+    const url = URL.createObjectURL(await response.blob())
+    if (win) win.location.href = url
+    else window.location.href = url
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (error) {
+    win?.close()
+    throw error instanceof ApiError ? error : new ApiError(0, "Server bilan aloqa yo'q.")
+  }
 }

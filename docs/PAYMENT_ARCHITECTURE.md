@@ -194,3 +194,27 @@ Tenant Subscription Lifecycle (illustrative; grace periods, renewal timing, and 
 | Sensitive data | Card numbers never stored (handled by provider) |
 | Audit trail | Every payment state change logged in audit_logs |
 | Refund authorization | Policy-gated, not user-accessible |
+
+## 11. Implementation Status (2026-11-26)
+
+**Active now: manual payment verified by receipt.**
+
+1. Student enrolls in a paid course → `payment_intents` row (`pending`), amount always computed on the server.
+2. Student sees the center's payment details (`tenants.payment_instructions`, set in Center Admin → Settings; falls back to `PAYMENT_MANUAL_INSTRUCTIONS`).
+3. Student uploads a receipt: `POST /api/v1/payments/{id}/receipt` (jpg/png/webp/pdf, ≤ `PAYMENT_RECEIPT_MAX_KB`). Stored on the private `local` disk under a random name; never publicly served.
+4. Center admin views it via `GET /api/v1/payments/{id}/receipt` (owner, that tenant's center admin, or platform admin only; others get 404) and confirms/rejects.
+5. With `PAYMENT_REQUIRE_RECEIPT=true` a payment without a receipt cannot be confirmed.
+6. Every "paid" transition goes through `PaymentSettlement::markPaid()` (row lock, idempotent, dispatches `PaymentSucceeded`).
+
+**Implemented but disabled: Click and Payme** (`CLICK_ENABLED=false`, `PAYME_ENABLED=false`).
+
+| Provider | Endpoint | Verification |
+|---|---|---|
+| Click SHOP API | `POST /api/v1/webhooks/click/prepare`, `/complete` | MD5 `sign_string`, `service_id`, amount, idempotent by `click_trans_id` |
+| Payme Merchant API | `POST /api/v1/webhooks/payme` (JSON-RPC) | Basic auth `Paycom:KEY`; Check/Create/Perform/Cancel/CheckTransaction/GetStatement; 12h timeout |
+
+While disabled the webhooks return 404 and `POST /payments/{id}/checkout` returns 422. To enable: sign the merchant contract, fill the keys in `.env`, set `*_ENABLED=true`, and register the webhook URLs in the provider dashboard (Payme account field = `order_id`). Then run end-to-end tests in the provider sandbox — the current tests use simulated requests only.
+
+Provider transactions are stored in `payment_transactions` (unique `provider + external_id`). A Payme cancel after perform sets the payment to `cancelled` and closes course access.
+
+Not yet implemented: commissions/payouts, ledger, SaaS subscriptions.

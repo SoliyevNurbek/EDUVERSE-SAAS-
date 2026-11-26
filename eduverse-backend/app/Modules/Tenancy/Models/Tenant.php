@@ -23,7 +23,7 @@ class Tenant extends Model
 
     protected $fillable = [
         'name', 'slug', 'type', 'status', 'description', 'city', 'phone',
-        'telegram_url', 'website_url', 'owner_user_id',
+        'telegram_url', 'website_url', 'payment_instructions', 'owner_user_id',
     ];
 
     protected $hidden = ['id', 'owner_user_id'];

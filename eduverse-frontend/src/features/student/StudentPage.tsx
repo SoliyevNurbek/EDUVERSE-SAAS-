@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { TelegramCard } from '@/features/telegram/TelegramCard'
 import { api } from '@/lib/api'
 import { formatDate, formatPrice, paymentStatusLabels, relationshipLabels } from '@/lib/format'
+import { ReceiptUploader } from '@/shared/components/ReceiptUploader'
 import type { CourseSummary, Enrollment, IncomingParentRequest, Payment } from '@/lib/types'
 import { Badge, Card, Empty, ErrorBox, Input, Loading, PageHeader, Progress, SuccessBox } from '@/shared/components/ui'
 import { useState } from 'react'
@@ -128,6 +129,7 @@ export function StudentPage() {
                   <th className="px-4 py-2">Summa</th>
                   <th className="px-4 py-2">Holat</th>
                   <th className="px-4 py-2">Sana</th>
+                  <th className="px-4 py-2">Chek</th>
                 </tr>
               </thead>
               <tbody>
@@ -142,6 +144,9 @@ export function StudentPage() {
                       {p.review_note && <span className="ml-2 text-xs text-muted-foreground">{p.review_note}</span>}
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">{formatDate(p.created_at)}</td>
+                    <td className="px-4 py-2">
+                      {p.status === 'pending' || p.receipt ? <ReceiptUploader payment={p} compact /> : '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>

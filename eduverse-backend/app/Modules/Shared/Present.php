@@ -42,6 +42,7 @@ class Present
                 'phone' => $tenant->phone,
                 'telegram_url' => $tenant->telegram_url,
                 'website_url' => $tenant->website_url,
+                'payment_instructions' => $tenant->payment_instructions,
             ];
         }
 
@@ -137,9 +138,15 @@ class Present
         ];
     }
 
-    public static function payment(PaymentIntent $payment): array
+    /** Markaz o'z rekvizitlarini yozmagan bo'lsa, umumiy matn qaytadi. */
+    public static function paymentInstructions(?Tenant $tenant): string
     {
-        return [
+        return $tenant?->payment_instructions ?: (string) config('eduverse.payments.manual_instructions');
+    }
+
+    public static function payment(PaymentIntent $payment, bool $withInstructions = false): array
+    {
+        $data = [
             'id' => $payment->uuid,
             'provider' => $payment->provider,
             'amount' => $payment->amountDecimal(),
@@ -151,6 +158,18 @@ class Present
             'created_at' => $payment->created_at?->toIso8601String(),
             'course' => $payment->course ? ['id' => $payment->course->uuid, 'title' => $payment->course->title] : null,
             'payer' => $payment->user ? self::user($payment->user, true) : null,
+            'receipt' => $payment->hasReceipt() ? [
+                'name' => $payment->receipt_name,
+                'mime' => $payment->receipt_mime,
+                'size' => $payment->receipt_size,
+                'uploaded_at' => $payment->receipt_uploaded_at?->toIso8601String(),
+            ] : null,
         ];
+
+        if ($withInstructions) {
+            $data['payment_instructions'] = $payment->isPending() ? self::paymentInstructions($payment->tenant) : null;
+        }
+
+        return $data;
     }
 }

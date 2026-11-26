@@ -9,6 +9,7 @@ use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Learning\Models\LessonProgress;
 use App\Modules\Learning\Services\LearningService;
 use App\Modules\Payments\Models\PaymentIntent;
+use App\Modules\Payments\Providers\PaymentProviderRegistry;
 use App\Modules\Shared\Present;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -75,7 +76,7 @@ class LearningController extends Controller
             return [
                 'enrollment' => $enrollment,
                 'payment' => $payment,
-                'message' => 'To\'lov so\'rovi yaratildi. O\'quv markazi to\'lovni tasdiqlagach, kurs ochiladi.',
+                'message' => 'To\'lov so\'rovi yaratildi. To\'lovni amalga oshirib, chekni yuklang — markaz tasdiqlagach kurs ochiladi.',
             ];
         });
 
@@ -84,8 +85,9 @@ class LearningController extends Controller
         return response()->json([
             'data' => [
                 'enrollment' => Present::enrollment($enrollment),
-                'payment' => $result['payment'] ? Present::payment($result['payment']->load('course', 'user')) : null,
-                'payment_instructions' => $result['payment'] ? config('eduverse.payments.manual_instructions') : null,
+                'payment' => $result['payment'] ? Present::payment($result['payment']->load('course', 'user', 'tenant'), withInstructions: true) : null,
+                'payment_instructions' => $result['payment'] ? Present::paymentInstructions($course->tenant) : null,
+                'payment_methods' => $result['payment'] ? app(PaymentProviderRegistry::class)->availableMethods() : [],
             ],
             'message' => $result['message'],
         ], $enrollment->wasRecentlyCreated ? 201 : 200);

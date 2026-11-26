@@ -60,3 +60,11 @@ No application code, migrations, database changes, or production configuration w
 - Added a typed API client (`src/lib/api.ts`), shared types, and the Vite `/api` proxy to the Laravel backend.
 - Studio: when a course has no cover, the first YouTube lesson's thumbnail is used.
 - Verified: backend tests 20/20, frontend lint and build clean, HTTP smoke test across all roles including manual payment confirmation and cross-tenant 403 checks.
+
+## 2026-11-26 — Payments: receipt verification + Click/Payme adapters (disabled)
+
+- Students upload a payment receipt (private storage); center admins view it and confirm. Confirmation without a receipt is blocked (`PAYMENT_REQUIRE_RECEIPT`).
+- Per-center payment instructions in Center Admin settings.
+- `PaymentSettlement` service is the only path to "paid" (idempotent, emits `PaymentSucceeded`).
+- Provider abstraction with Click (SHOP API) and Payme (Merchant API) adapters and webhooks, disabled until merchant keys exist.
+- New migration `2026_11_26_000002` (additive only). Tests: 37/37 (17 new).
