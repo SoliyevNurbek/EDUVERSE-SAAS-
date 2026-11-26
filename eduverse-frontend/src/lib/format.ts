@@ -1,8 +1,13 @@
 import type { CourseLevel, Role } from './types'
 
+/** Kurs narxi: 0 bo'lsa «Bepul». */
 export function formatPrice(price: string, currency = 'UZS'): string {
-  const amount = Number(price)
-  if (!amount) return 'Bepul'
+  return Number(price) ? formatMoney(price, currency) : 'Bepul'
+}
+
+/** Pul summasi (tushum, to'lov): 0 ham «0 so'm» bo'lib ko'rinadi. */
+export function formatMoney(value: string | number, currency = 'UZS'): string {
+  const amount = Number(value) || 0
   const formatted = new Intl.NumberFormat('uz-UZ', { maximumFractionDigits: 0 })
     .format(amount)
     .replace(/,/g, ' ')

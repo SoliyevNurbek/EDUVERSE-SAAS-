@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { ApiError } from '@/lib/api'
 
 export function Card({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]', className)} {...props} />
+  return <div className={cn('content-start rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]', className)} {...props} />
 }
 
 export function PageHeader({ eyebrow, title, description, action }: {
@@ -31,7 +31,7 @@ export function Field({ label, hint, error, children }: PropsWithChildren<{
   error?: string
 }>) {
   return (
-    <label className="grid gap-1.5 text-sm">
+    <label className="grid content-start gap-1.5 text-sm">
       <span className="text-[13px] font-medium tracking-wide text-foreground/85">{label}</span>
       {children}
       {hint && !error && <span className="text-xs text-muted-foreground">{hint}</span>}

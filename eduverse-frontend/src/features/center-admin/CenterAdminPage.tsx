@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthContext'
 import { api, openProtectedFile } from '@/lib/api'
-import { formatDate, formatFileSize, formatPrice, paymentStatusLabels, roleLabels } from '@/lib/format'
+import { formatDate, formatFileSize, formatMoney, paymentStatusLabels, roleLabels } from '@/lib/format'
 import type { Member, Payment, Role, TenantSummary } from '@/lib/types'
 import { TenantSelect } from '@/shared/components/TenantSelect'
 import { Badge, Card, Empty, ErrorBox, Field, Input, Loading, PageHeader, Select, Stat, SuccessBox, Textarea } from '@/shared/components/ui'
@@ -51,7 +51,7 @@ export function CenterAdminPage() {
           <Stat label="O'qituvchilar" value={overview.data.stats.teachers} />
           <Stat label="Faol o'quvchilar" value={overview.data.stats.students} />
           <Stat label="Kutilayotgan to'lovlar" value={overview.data.stats.pending_payments} />
-          <Stat label="Tushum" value={formatPrice(overview.data.stats.revenue)} />
+          <Stat label="Tushum" value={formatMoney(overview.data.stats.revenue)} />
         </div>
       )}
 
@@ -134,7 +134,7 @@ function PaymentsTab({ slug }: { slug: string }) {
             )}
             {p.review_note && <p className="mt-1 text-xs text-muted-foreground">Javob: {p.review_note}</p>}
           </div>
-          <p className="font-semibold">{formatPrice(p.amount, p.currency)}</p>
+          <p className="font-semibold">{formatMoney(p.amount, p.currency)}</p>
           <Badge tone={p.status === 'paid' ? 'success' : p.status === 'rejected' ? 'danger' : 'warning'}>{paymentStatusLabels[p.status]}</Badge>
           {p.status === 'pending' && (
             <div className="flex gap-2">

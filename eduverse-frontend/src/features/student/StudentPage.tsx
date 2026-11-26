@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthContext'
 import { TelegramCard } from '@/features/telegram/TelegramCard'
 import { api } from '@/lib/api'
-import { formatDate, formatPrice, paymentStatusLabels, relationshipLabels } from '@/lib/format'
+import { formatDate, formatMoney, paymentStatusLabels, relationshipLabels } from '@/lib/format'
 import { ReceiptUploader } from '@/shared/components/ReceiptUploader'
 import { AttendanceSummaryCards, Timetable } from '@/shared/components/Timetable'
 import type { CourseSummary, Enrollment, IncomingParentRequest, Payment } from '@/lib/types'
@@ -140,7 +140,7 @@ export function StudentPage() {
                 {payments.data.map((p) => (
                   <tr key={p.id} className="border-t border-border">
                     <td className="px-4 py-2">{p.course?.title}</td>
-                    <td className="px-4 py-2">{formatPrice(p.amount, p.currency)}</td>
+                    <td className="px-4 py-2">{formatMoney(p.amount, p.currency)}</td>
                     <td className="px-4 py-2">
                       <Badge tone={p.status === 'paid' ? 'success' : p.status === 'rejected' ? 'danger' : 'warning'}>
                         {paymentStatusLabels[p.status]}
