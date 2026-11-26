@@ -2,10 +2,10 @@
 
 namespace App\Modules\Scheduling\Services;
 
+use App\Modules\Notifications\Services\Notifier;
 use App\Modules\Scheduling\Listeners\SchedulingNotifications;
 use App\Modules\Scheduling\Models\Schedule;
 use App\Modules\Scheduling\Models\ScheduleSession;
-use App\Modules\Telegram\Services\TelegramNotifier;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 class LessonReminders
 {
     public function __construct(
-        private readonly TelegramNotifier $telegram,
+        private readonly Notifier $notifier,
         private readonly SchedulingNotifications $notifications,
     ) {}
 
@@ -58,7 +58,7 @@ class LessonReminders
             }
 
             foreach ($this->notifications->audience($session) as $user) {
-                $this->telegram->notify($user, $text, "lesson-reminder-{$session->uuid}-{$user->uuid}", $session->schedule->tenant_id);
+                $this->notifier->notify($user, $text, "lesson-reminder-{$session->uuid}-{$user->uuid}", $session->schedule->tenant_id, emailFallback: false);
                 $sent++;
             }
         }

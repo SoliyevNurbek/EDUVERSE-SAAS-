@@ -5,9 +5,9 @@ namespace App\Modules\Parents\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Learning\Models\Enrollment;
+use App\Modules\Notifications\Services\Notifier;
 use App\Modules\Parents\Models\ParentChildLink;
 use App\Modules\Shared\Present;
-use App\Modules\Telegram\Services\TelegramNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -35,7 +35,7 @@ class ParentController extends Controller
         return response()->json(['data' => $links]);
     }
 
-    public function requestLink(Request $request, TelegramNotifier $telegram): JsonResponse
+    public function requestLink(Request $request, Notifier $notifier): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email:rfc', 'max:190'],
@@ -63,7 +63,7 @@ class ParentController extends Controller
             $link->status = ParentChildLink::STATUS_PENDING;
             $link->save();
 
-            $telegram->notify(
+            $notifier->notify(
                 $child,
                 "🔔 {$parent->name} sizni farzandi sifatida bog'lamoqchi. EDUVERSE kabinetingizda tasdiqlang yoki rad eting.",
                 'parent-link-request-'.$link->uuid.'-'.$link->updated_at?->timestamp,
@@ -116,7 +116,7 @@ class ParentController extends Controller
         return response()->json(['data' => $rows]);
     }
 
-    public function respond(Request $request, ParentChildLink $link, TelegramNotifier $telegram): JsonResponse
+    public function respond(Request $request, ParentChildLink $link, Notifier $notifier): JsonResponse
     {
         abort_unless($link->child_user_id === $request->user()->id, 404, 'Ma\'lumot topilmadi.');
 
@@ -129,7 +129,7 @@ class ParentController extends Controller
         ])->save();
 
         if ($accepted) {
-            $telegram->notify(
+            $notifier->notify(
                 $link->parent,
                 "✅ {$link->child->name} bog'lanishni tasdiqladi. Endi uning o'qish natijalarini kuzatishingiz mumkin.",
                 'parent-link-accepted-'.$link->uuid.'-'.$link->updated_at?->timestamp,

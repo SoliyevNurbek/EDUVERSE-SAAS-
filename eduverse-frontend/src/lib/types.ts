@@ -169,7 +169,16 @@ export interface Member extends UserSummary {
 export interface ApiEnvelope<T> {
   data: T
   message?: string
-  meta?: { next_cursor: string | null; has_more: boolean }
+  meta?: { next_cursor?: string | null; has_more?: boolean; unread?: number }
+}
+
+export interface AppNotification {
+  id: string
+  body: string
+  tenant: TenantSummary | null
+  channels: ('telegram' | 'email')[]
+  read: boolean
+  created_at: string
 }
 
 export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused'

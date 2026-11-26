@@ -7,11 +7,11 @@ use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Models\Lesson;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Learning\Models\LessonProgress;
-use App\Modules\Telegram\Services\TelegramNotifier;
+use App\Modules\Notifications\Services\Notifier;
 
 class LearningService
 {
-    public function __construct(private readonly TelegramNotifier $telegram) {}
+    public function __construct(private readonly Notifier $notifier) {}
 
     public function activeEnrollment(User $user, Course $course): ?Enrollment
     {
@@ -48,7 +48,7 @@ class LearningService
         $course = $enrollment->course;
         $student = $enrollment->user;
 
-        $this->telegram->notify(
+        $this->notifier->notify(
             $student,
             "✅ Siz «{$course->title}» kursiga yozildingiz. Omad tilaymiz!",
             'enrollment-active-'.$enrollment->uuid,
@@ -56,7 +56,7 @@ class LearningService
         );
 
         foreach ($student->activeParents as $parent) {
-            $this->telegram->notify(
+            $this->notifier->notify(
                 $parent,
                 "👨‍👩‍👧 Farzandingiz {$student->name} «{$course->title}» kursiga yozildi.",
                 'enrollment-active-'.$enrollment->uuid.'-parent-'.$parent->uuid,
@@ -115,10 +115,10 @@ class LearningService
             $student = $enrollment->user;
             $title = $enrollment->course->title;
 
-            $this->telegram->notify($student, "🎓 Tabriklaymiz! «{$title}» kursini to'liq tugatdingiz.", 'course-completed-'.$enrollment->uuid, $enrollment->tenant_id);
+            $this->notifier->notify($student, "🎓 Tabriklaymiz! «{$title}» kursini to'liq tugatdingiz.", 'course-completed-'.$enrollment->uuid, $enrollment->tenant_id);
 
             foreach ($student->activeParents as $parent) {
-                $this->telegram->notify(
+                $this->notifier->notify(
                     $parent,
                     "🎓 Farzandingiz {$student->name} «{$title}» kursini to'liq tugatdi.",
                     'course-completed-'.$enrollment->uuid.'-parent-'.$parent->uuid,

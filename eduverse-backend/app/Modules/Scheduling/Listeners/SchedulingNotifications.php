@@ -3,19 +3,19 @@
 namespace App\Modules\Scheduling\Listeners;
 
 use App\Models\User;
+use App\Modules\Notifications\Services\Notifier;
 use App\Modules\Scheduling\Events\AttendanceMarked;
 use App\Modules\Scheduling\Events\SessionCancelled;
 use App\Modules\Scheduling\Models\AttendanceRecord;
 use App\Modules\Scheduling\Models\ScheduleSession;
-use App\Modules\Telegram\Services\TelegramNotifier;
 
 /**
  * Jadval/davomat hodisalari bo'yicha Telegram xabarlari. Controllerlar xabar yubormaydi —
- * faqat hodisa chiqaradi. TelegramNotifier idempotent va navbat orqali yuboradi.
+ * faqat hodisa chiqaradi. Notifier idempotent: sayt ichida saqlaydi, Telegram yoki email orqali yuboradi.
  */
 class SchedulingNotifications
 {
-    public function __construct(private readonly TelegramNotifier $telegram) {}
+    public function __construct(private readonly Notifier $notifier) {}
 
     public function attendanceMarked(AttendanceMarked $event): void
     {
@@ -35,7 +35,7 @@ class SchedulingNotifications
         }
 
         foreach ($record->student->activeParents as $parent) {
-            $this->telegram->notify($parent, $text, "attendance-{$record->uuid}-{$record->status}-parent-{$parent->uuid}", $session->schedule->tenant_id);
+            $this->notifier->notify($parent, $text, "attendance-{$record->uuid}-{$record->status}-parent-{$parent->uuid}", $session->schedule->tenant_id);
         }
     }
 
@@ -45,7 +45,7 @@ class SchedulingNotifications
         $text = '❌ '.self::localTime($session, 'd.m.Y H:i')." dagi «{$session->schedule->title}» darsi bekor qilindi.";
 
         foreach ($this->audience($session) as $user) {
-            $this->telegram->notify($user, $text, "session-cancelled-{$session->uuid}-{$user->uuid}", $session->schedule->tenant_id);
+            $this->notifier->notify($user, $text, "session-cancelled-{$session->uuid}-{$user->uuid}", $session->schedule->tenant_id);
         }
     }
 

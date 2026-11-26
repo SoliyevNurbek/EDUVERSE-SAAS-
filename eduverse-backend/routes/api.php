@@ -4,6 +4,7 @@ use App\Modules\Courses\Http\MarketplaceController;
 use App\Modules\Courses\Http\StudioController;
 use App\Modules\Identity\Http\AuthController;
 use App\Modules\Learning\Http\LearningController;
+use App\Modules\Notifications\Http\NotificationController;
 use App\Modules\Parents\Http\ParentController;
 use App\Modules\Payments\Http\PaymentController;
 use App\Modules\Payments\Http\Webhooks\ClickWebhookController;
@@ -80,6 +81,11 @@ Route::prefix('v1')->group(function () {
         Route::get('parent/children', [ParentController::class, 'children']);
         Route::post('parent/children/link-requests', [ParentController::class, 'requestLink'])->middleware('throttle:10,1');
         Route::get('parent/children/{link}/progress', [ParentController::class, 'childProgress']);
+
+        // Bildirishnomalar (sayt ichida)
+        Route::get('notifications', [NotificationController::class, 'index']);
+        Route::post('notifications/read-all', [NotificationController::class, 'markAllRead']);
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead']);
 
         // Telegram
         Route::post('telegram/link-tokens', [TelegramController::class, 'createLinkToken'])->middleware('throttle:10,1');

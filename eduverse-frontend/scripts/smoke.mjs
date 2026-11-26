@@ -19,7 +19,7 @@ const PORT = 9333
 
 const scenarios = [
   { who: null, paths: ['/', '/kurslar', '/kirish', '/kirish?rejim=royxat', '/yoq-sahifa'] },
-  { who: 'jasur@eduverse.uz', paths: ['/kabinet'] },
+  { who: 'jasur@eduverse.uz', paths: ['/kabinet', { path: '/kabinet', click: '.notify-trigger', name: 'qongiroqcha' }] },
   { who: 'nodira@eduverse.uz', paths: ['/ota-ona'] },
   { who: 'aziz@bilim.uz', paths: ['/studiya', '/jadval'] },
   { who: 'dilnoza@bilim.uz', paths: ['/markaz', '/jadval', '/studiya'] },
@@ -120,7 +120,8 @@ async function main() {
     await sleep(600)
     await evaluate(token ? `localStorage.setItem('eduverse.token', ${JSON.stringify(token)})` : `localStorage.removeItem('eduverse.token')`)
 
-    for (const path of paths) {
+    for (const entry of paths) {
+      const { path, click, name } = typeof entry === 'string' ? { path: entry } : entry
       problems = []
       await page.send('Page.navigate', { url: APP + path })
       // So'rovlar tugashini kutamiz: yuklanish ko'rsatkichi yo'qolguncha (ko'pi bilan 8 s).
@@ -130,6 +131,11 @@ async function main() {
         if (!busy && i > 3) break
       }
       await sleep(400)
+      if (click) {
+        const found = await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(click)}); el?.click(); return !!el })()`)
+        if (!found) problems.push(`Element topilmadi: ${click}`)
+        await sleep(800)
+      }
       const alerts = await evaluate(`[...document.querySelectorAll('[role="alert"]')].map(e => e.textContent.trim()).filter(Boolean)`)
       const title = await evaluate(`(document.querySelector('h1')?.textContent ?? '').trim()`)
       const overflow = await evaluate(`document.documentElement.scrollWidth > window.innerWidth + 1`)
@@ -137,10 +143,10 @@ async function main() {
       if (overflow) problems.push('Gorizontal scroll bor (sahifa ekrandan keng)')
 
       const shot = await page.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
-      const file = join(OUT, `${(who ?? 'mehmon').split('@')[0]}${path.replace(/[/?=]+/g, '_') || '_home'}.png`)
+      const file = join(OUT, `${(who ?? 'mehmon').split('@')[0]}${path.replace(/[/?=]+/g, '_') || '_home'}${name ? `_${name}` : ''}.png`)
       writeFileSync(file, Buffer.from(shot.data, 'base64'))
 
-      results.push({ who: who ?? 'mehmon', path, title, problems: [...new Set(problems)], file })
+      results.push({ who: who ?? 'mehmon', path: name ? `${path} (${name})` : path, title, problems: [...new Set(problems)], file })
     }
   }
 

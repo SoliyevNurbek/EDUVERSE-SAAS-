@@ -1,5 +1,12 @@
 # EDUVERSE Documentation Changelog
 
+## 2026-11-26 — Sayt ichidagi bildirishnomalar va email zaxira kanali
+
+- Yangi `Notifications` moduli: har bir hodisa `user_notifications` jadvaliga yoziladi; topbar'da qo'ng'iroqcha (o'qilmaganlar soni, «barchasini o'qish»).
+- Yetkazish: Telegram (markaz boti → platforma boti); ulanmagan va emaili tasdiqlanganlarga email (navbat, `afterCommit`). Dars eslatmalari emailga yuborilmaydi (spam bo'lmasin). `NOTIFY_EMAIL_FALLBACK`.
+- API: `GET /notifications`, `POST /notifications/read-all`, `POST /notifications/{id}/read` — faqat o'z bildirishnomalari.
+- Frontend: `npm run smoke` — har bir rol bilan haqiqiy brauzerda sahifalarni ochib tekshiradi (yangi paketsiz).
+
 ## 2026-11-26 — Senior ko'rik: xavfsizlik va barqarorlik tuzatishlari
 
 - Xavfsizlik: tasdiqlanmagan hisobga Google orqali kirilganda begona odam qo'ygan parol, ism va tokenlar bekor qilinadi (oldindan egallab olish hujumi yopildi).

@@ -17,7 +17,8 @@ class TelegramNotifier
 {
     public function __construct(private TelegramBots $bots) {}
 
-    public function notify(User $user, string $text, string $idempotencyKey, Tenant|int|null $tenant = null): void
+    /** @return string|null Xabar qo'yilgan bot kaliti; foydalanuvchi Telegramga ulanmagan bo'lsa null. */
+    public function notify(User $user, string $text, string $idempotencyKey, Tenant|int|null $tenant = null): ?string
     {
         $tenantId = $tenant instanceof Tenant ? $tenant->id : $tenant;
         $accounts = $user->telegramAccounts()->get()->keyBy('bot_key');
@@ -29,7 +30,7 @@ class TelegramNotifier
         $account ??= $accounts->get(TelegramAccount::PLATFORM);
 
         if (! $account) {
-            return;
+            return null;
         }
 
         $message = TelegramMessage::firstOrCreate(
@@ -47,5 +48,7 @@ class TelegramNotifier
         if ($message->wasRecentlyCreated) {
             SendTelegramMessage::dispatch($message->id)->afterCommit();
         }
+
+        return $message->bot_key;
     }
 }

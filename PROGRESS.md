@@ -70,7 +70,7 @@ D. Senior ko'rik (2026-11-26)
 
 E. "Hammasini tuzat" (2026-11-26)
 - [x] E1 Serverlarni yoqish, kabinet sahifalarini skrinshotda tekshirish va tuzatish
-- [ ] E2 Xabarnomalar: sayt ichidagi bildirishnomalar + Telegram ulanmaganlarga email
+- [x] E2 Xabarnomalar: sayt ichidagi bildirishnomalar + Telegram ulanmaganlarga email
 - [x] E3 Frontend smoke test (yangi paket o'rnatmasdan)
 - [ ] E4 Production tayyorgarlik: SMTP/.env.example, deploy hujjati (queue, cron, https)
 - [ ] E5 Assessment (test va uy vazifa) — MVP

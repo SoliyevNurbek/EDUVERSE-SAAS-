@@ -12,6 +12,11 @@ return [
         'expose_codes' => (bool) env('AUTH_EXPOSE_CODES', env('OTP_EXPOSE_CODE', false)) && env('APP_ENV') !== 'production',
     ],
 
+    'notifications' => [
+        // Telegramga ulanmagan, emaili tasdiqlangan foydalanuvchiga xabar email orqali ham boradi.
+        'email_fallback' => (bool) env('NOTIFY_EMAIL_FALLBACK', true),
+    ],
+
     'otp' => [
         'ttl_minutes' => (int) env('OTP_TTL_MINUTES', 5),
         'max_attempts' => (int) env('OTP_MAX_ATTEMPTS', 5),

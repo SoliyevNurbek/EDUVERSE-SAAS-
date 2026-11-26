@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth/AuthContext'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 
 interface NavItem {
   label: string
@@ -77,6 +78,7 @@ export function AppShell() {
           <span className="topbar-caption">TA'LIM MARKETPLEYSI</span>
           {user ? (
             <div className="user-chip text-sm">
+              <NotificationBell />
               <span className="avatar" aria-hidden="true">
                 {user.avatar_url ? <img src={user.avatar_url} alt="" referrerPolicy="no-referrer" /> : user.name.slice(0, 1).toUpperCase()}
               </span>
