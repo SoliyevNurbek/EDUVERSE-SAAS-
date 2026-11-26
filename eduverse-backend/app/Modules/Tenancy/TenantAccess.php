@@ -4,6 +4,7 @@ namespace App\Modules\Tenancy;
 
 use App\Models\User;
 use App\Modules\Courses\Models\Course;
+use App\Modules\Scheduling\Models\Schedule;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Database\Eloquent\Model;
 
@@ -37,6 +38,17 @@ class TenantAccess
     public static function ensureBelongs(Model $model, Tenant $tenant): void
     {
         abort_unless((int) $model->getAttribute('tenant_id') === (int) $tenant->id, 404, 'Ma\'lumot topilmadi.');
+    }
+
+    /** Markaz admini markazdagi barcha guruhlarni, o'qituvchi faqat o'z guruhini boshqaradi. */
+    public static function requireScheduleManager(User $user, Tenant $tenant, Schedule $schedule): void
+    {
+        self::ensureBelongs($schedule, $tenant);
+        self::requireStaff($user, $tenant);
+
+        if (! $user->is_platform_admin && ! $user->hasTenantRole($tenant, User::ROLE_CENTER_ADMIN)) {
+            abort_unless($schedule->teacher_user_id === $user->id, 403, 'Faqat o\'z guruhingizni boshqara olasiz.');
+        }
     }
 
     /** O'qituvchi faqat o'z kursini, markaz admini esa markazdagi barcha kurslarni boshqaradi. */

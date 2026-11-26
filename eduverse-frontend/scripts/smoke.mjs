@@ -19,9 +19,18 @@ const PORT = 9333
 
 const scenarios = [
   { who: null, paths: ['/', '/kurslar', '/kirish', '/kirish?rejim=royxat', '/yoq-sahifa'] },
-  { who: 'jasur@eduverse.uz', paths: ['/kabinet', { path: '/kabinet', click: '.notify-trigger', name: 'qongiroqcha' }] },
+  { who: 'jasur@eduverse.uz', paths: [
+    '/kabinet',
+    { path: '/kabinet', click: ['.notify-trigger'], name: 'qongiroqcha' },
+    { path: '/kabinet', click: ['text=mini-test'], name: 'test-natija' },
+  ] },
   { who: 'nodira@eduverse.uz', paths: ['/ota-ona'] },
-  { who: 'aziz@bilim.uz', paths: ['/studiya', '/jadval'] },
+  { who: 'aziz@bilim.uz', paths: [
+    '/studiya',
+    '/jadval',
+    { path: '/jadval', click: ['text=Matematika 1-guruh', 'text=Topshiriqlar'], name: 'topshiriqlar' },
+    { path: '/jadval', click: ['text=Matematika 1-guruh', 'text=Topshiriqlar', 'text=mini-test'], name: 'test-tahlil' },
+  ] },
   { who: 'dilnoza@bilim.uz', paths: ['/markaz', '/jadval', '/studiya'] },
   { who: 'admin@eduverse.uz', paths: ['/platforma'] },
 ]
@@ -131,10 +140,20 @@ async function main() {
         if (!busy && i > 3) break
       }
       await sleep(400)
-      if (click) {
-        const found = await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(click)}); el?.click(); return !!el })()`)
-        if (!found) problems.push(`Element topilmadi: ${click}`)
-        await sleep(800)
+      // `text=...` — shu matnni o'z ichiga olgan eng ichki tugma/havola; aks holda CSS selektor.
+      for (const target of click ?? []) {
+        const found = await evaluate(`(() => {
+          const t = ${JSON.stringify(target)}
+          let el
+          if (t.startsWith('text=')) {
+            const needle = t.slice(5)
+            el = [...document.querySelectorAll('button, a, [role="tab"]')].filter((e) => e.textContent.includes(needle)).pop()
+          } else el = document.querySelector(t)
+          el?.click()
+          return !!el
+        })()`)
+        if (!found) problems.push(`Element topilmadi: ${target}`)
+        await sleep(1200)
       }
       const alerts = await evaluate(`[...document.querySelectorAll('[role="alert"]')].map(e => e.textContent.trim()).filter(Boolean)`)
       const title = await evaluate(`(document.querySelector('h1')?.textContent ?? '').trim()`)

@@ -73,15 +73,20 @@ E. "Hammasini tuzat" (2026-11-26)
 - [x] E2 Xabarnomalar: sayt ichidagi bildirishnomalar + Telegram ulanmaganlarga email
 - [x] E3 Frontend smoke test (yangi paket o'rnatmasdan)
 - [x] E4 Production tayyorgarlik: SMTP/.env.example, deploy hujjati (queue, cron, https)
-- [ ] E5 Assessment (test va uy vazifa) — MVP
+- [x] E5 Assessment (test va uy vazifa) — MVP
+  - Dizayn: topshiriq guruhga (schedule) bog'lanadi; turi homework (matn javob, o'qituvchi baholaydi) | quiz (variantli savollar, server avtomatik baholaydi)
+  - Jadvallar: assignments, assignment_questions (to'g'ri javob faqat serverda), assignment_submissions (unique assignment+student)
+  - API: t/{tenant}/schedules/{s}/assignments, t/{tenant}/assignments/{a} (+publish, submissions/{x}/grade); student/assignments, assignments/{a}/submit; parent/children/{link}/assignments
+  - Xabar: e'lon qilinganda o'quvchilarga, baholanganda o'quvchi + ota-onaga (Notifier)
+  - [x] backend+testlar  [x] frontend (SchedulePage, StudentPage, ParentPage)  [x] smoke+commit
 - Click/Payme: shartnoma va kalitlar kerak — kod tayyor, kalitsiz ulab bo'lmaydi
 
 ## Keyingi qadamlar (navbat bo'yicha)
 1. [x] OpenServer yoqildi, MySQL ulandi (migratsiyalar bor)
-2. [ ] Frontend: smoke test'ni avtomatlashtirish
+2. [x] Frontend: smoke test (`npm run smoke`)
 3. [~] Click / Payme — kod tayyor va testlangan, O'CHIQ. Ulash uchun: shartnoma → .env kalitlar → *_ENABLED=true → kabinetda webhook URL → sandbox test (docs/PAYMENT_ARCHITECTURE.md §11)
 4. [ ] WebAuthn / passkey
-5. [x] Attendance, Scheduling (ADR-015)  |  [ ] Assessment (test/uy vazifa)
+5. [x] Attendance, Scheduling (ADR-015)  |  [x] Assessment (test/uy vazifa)
 6. [ ] Telegram eslatmalar (queue + retry), haftalik hisobot
 7. [ ] Private video (HLS) — keyinroq
 8. [ ] Production deploy (Ubuntu + Nginx) qo'llanmasi bo'yicha

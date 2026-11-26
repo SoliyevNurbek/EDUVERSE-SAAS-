@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Assessment\Http\AssignmentController;
+use App\Modules\Assessment\Http\StudentAssignmentController;
 use App\Modules\Courses\Http\MarketplaceController;
 use App\Modules\Courses\Http\StudioController;
 use App\Modules\Identity\Http\AuthController;
@@ -82,6 +84,12 @@ Route::prefix('v1')->group(function () {
         Route::post('parent/children/link-requests', [ParentController::class, 'requestLink'])->middleware('throttle:10,1');
         Route::get('parent/children/{link}/progress', [ParentController::class, 'childProgress']);
 
+        // Topshiriqlar (o'quvchi / ota-ona)
+        Route::get('student/assignments', [StudentAssignmentController::class, 'mine']);
+        Route::get('assignments/{assignment}', [StudentAssignmentController::class, 'show']);
+        Route::post('assignments/{assignment}/submit', [StudentAssignmentController::class, 'submit'])->middleware('throttle:30,1');
+        Route::get('parent/children/{link}/assignments', [StudentAssignmentController::class, 'child']);
+
         // Bildirishnomalar (sayt ichida)
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::post('notifications/read-all', [NotificationController::class, 'markAllRead']);
@@ -124,6 +132,15 @@ Route::prefix('v1')->group(function () {
             Route::patch('sessions/{session}', [ScheduleController::class, 'updateSession']);
             Route::get('sessions/{session}/attendance', [ScheduleController::class, 'sessionAttendance']);
             Route::put('sessions/{session}/attendance', [ScheduleController::class, 'markAttendance']);
+
+            // Topshiriqlar: uy vazifasi va test (o'qituvchi + markaz admini)
+            Route::get('schedules/{schedule}/assignments', [AssignmentController::class, 'index']);
+            Route::post('schedules/{schedule}/assignments', [AssignmentController::class, 'store']);
+            Route::get('assignments/{assignment}', [AssignmentController::class, 'show']);
+            Route::patch('assignments/{assignment}', [AssignmentController::class, 'update']);
+            Route::delete('assignments/{assignment}', [AssignmentController::class, 'destroy']);
+            Route::post('assignments/{assignment}/publish', [AssignmentController::class, 'publish']);
+            Route::put('submissions/{submission}/grade', [AssignmentController::class, 'grade']);
 
             Route::get('admin/overview', [TenantAdminController::class, 'overview']);
             Route::get('admin/telegram-bot', [TenantBotController::class, 'show']);

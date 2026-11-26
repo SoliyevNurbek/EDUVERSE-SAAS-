@@ -6,6 +6,7 @@ import { TelegramCard } from '@/features/telegram/TelegramCard'
 import { api } from '@/lib/api'
 import { formatDate, formatMoney, paymentStatusLabels, relationshipLabels } from '@/lib/format'
 import { ReceiptUploader } from '@/shared/components/ReceiptUploader'
+import { StudentAssignments } from '@/features/assessment/StudentAssignments'
 import { AttendanceSummaryCards, Timetable } from '@/shared/components/Timetable'
 import type { CourseSummary, Enrollment, IncomingParentRequest, Payment } from '@/lib/types'
 import { Badge, Card, Empty, ErrorBox, Input, Loading, PageHeader, Progress, SuccessBox } from '@/shared/components/ui'
@@ -117,6 +118,11 @@ export function StudentPage() {
           {saveName.isSuccess && <SuccessBox>Profil saqlandi.</SuccessBox>}
         </Card>
       </div>
+
+      <section className="grid gap-3">
+        <h2 className="text-xl font-semibold">Topshiriqlarim</h2>
+        <StudentAssignments />
+      </section>
 
       <Timetable basePath="/student" />
       <AttendanceSummaryCards basePath="/student" />

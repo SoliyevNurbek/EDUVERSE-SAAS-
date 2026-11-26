@@ -6,6 +6,7 @@ import { TelegramCard } from '@/features/telegram/TelegramCard'
 import { api } from '@/lib/api'
 import { relationshipLabels } from '@/lib/format'
 import type { CourseSummary, Enrollment, ParentLink, UserSummary, ChildSummary } from '@/lib/types'
+import { StudentAssignments } from '@/features/assessment/StudentAssignments'
 import { AttendanceSummaryCards, Timetable } from '@/shared/components/Timetable'
 import { Badge, Card, Empty, ErrorBox, Field, Input, Loading, PageHeader, Progress, Select, Stat, SuccessBox } from '@/shared/components/ui'
 
@@ -144,6 +145,8 @@ export function ParentPage() {
                   </tbody>
                 </table>
               </Card>
+              <h3 className="text-lg font-semibold">Uy vazifalari va testlar</h3>
+              <StudentAssignments childLinkId={selected} />
               <AttendanceSummaryCards basePath={`/parent/children/${selected}`} />
               <Timetable basePath={`/parent/children/${selected}`} />
             </>

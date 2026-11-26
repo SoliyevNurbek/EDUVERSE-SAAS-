@@ -460,12 +460,7 @@ class ScheduleController extends Controller
 
     private function authorizeSchedule(User $user, Tenant $tenant, Schedule $schedule): void
     {
-        TenantAccess::ensureBelongs($schedule, $tenant);
-        TenantAccess::requireStaff($user, $tenant);
-
-        if (! $this->isAdmin($user, $tenant)) {
-            abort_unless($schedule->teacher_user_id === $user->id, 403, 'Faqat o\'z guruhingizni boshqara olasiz.');
-        }
+        TenantAccess::requireScheduleManager($user, $tenant, $schedule);
     }
 
     private function isAdmin(User $user, Tenant $tenant): bool

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarPlus, Check, Plus, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { AssignmentsTab } from '@/features/assessment/AssignmentsTab'
 import { useAuth } from '@/features/auth/AuthContext'
 import { api } from '@/lib/api'
 import { attendanceLabels, attendanceTones, formatDay, formatTime, localDate, weekdayShort } from '@/lib/format'
@@ -236,7 +237,7 @@ function ScheduleForm({ slug, isAdmin, onDone, initial }: {
 
 function ScheduleView({ slug, id, isAdmin }: { slug: string; id: string; isAdmin: boolean }) {
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState<'sessions' | 'students' | 'report' | 'edit'>('sessions')
+  const [tab, setTab] = useState<'sessions' | 'students' | 'assignments' | 'report' | 'edit'>('sessions')
   const [attendanceFor, setAttendanceFor] = useState<string | null>(null)
 
   const schedule = useQuery({
@@ -284,6 +285,7 @@ function ScheduleView({ slug, id, isAdmin }: { slug: string; id: string; isAdmin
         {([
           ['sessions', 'Darslar'],
           ['students', `O'quvchilar (${s.students.length})`],
+          ['assignments', 'Topshiriqlar'],
           ['report', 'Davomat hisoboti'],
           ['edit', 'Sozlamalar'],
         ] as const).map(([key, label]) => (
@@ -300,6 +302,7 @@ function ScheduleView({ slug, id, isAdmin }: { slug: string; id: string; isAdmin
 
       {tab === 'sessions' && <SessionsTab slug={slug} schedule={s} onAttendance={setAttendanceFor} />}
       {tab === 'students' && <StudentsTab slug={slug} schedule={s} />}
+      {tab === 'assignments' && <AssignmentsTab slug={slug} scheduleId={s.id} />}
       {tab === 'report' && <ReportTab slug={slug} scheduleId={s.id} />}
       {tab === 'edit' && <ScheduleForm slug={slug} isAdmin={isAdmin} initial={s} onDone={() => setTab('sessions')} />}
     </div>

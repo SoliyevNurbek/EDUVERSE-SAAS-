@@ -1,5 +1,12 @@
 # EDUVERSE Documentation Changelog
 
+## 2026-11-26 — Baholash: uy vazifasi va testlar
+
+- Yangi `Assessment` moduli: guruhga uy vazifasi (o'qituvchi baholaydi, izoh bilan) va test (variantli, server avtomatik baholaydi; to'g'ri javob topshirguncha yashirin).
+- Qoidalar: qoralama → e'lon; test bir marta; uy vazifasi baholanguncha qayta topshiriladi; muddatdan keyin «kechikkan»; javob bor topshiriq o'chirilmaydi.
+- Xabarlar: e'londa o'quvchilarga, natijada o'quvchi va ota-onaga (Notifier).
+- UI: guruh sahifasida «Topshiriqlar» (yaratish, test konstruktori, javoblar va baholash), o'quvchi kabinetida «Topshiriqlarim», ota-ona portalida natijalar.
+
 ## 2026-11-26 — Production tayyorgarligi
 
 - `php artisan eduverse:doctor`: xavfli sozlamalar (debug, ochiq kodlar, http, log mailer, sync navbat) production'da FAIL; integratsiyalar va navbat holati WARN.

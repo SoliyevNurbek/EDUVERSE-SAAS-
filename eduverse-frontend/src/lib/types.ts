@@ -172,6 +172,51 @@ export interface ApiEnvelope<T> {
   meta?: { next_cursor?: string | null; has_more?: boolean; unread?: number }
 }
 
+export type AssignmentType = 'homework' | 'quiz'
+
+export interface QuizQuestion {
+  position: number
+  prompt: string
+  options: string[]
+  points: number
+  /** Faqat o'qituvchiga yoki o'quvchi testni topshirgandan keyin keladi. */
+  correct_option?: number
+}
+
+export interface Submission {
+  id: string
+  status: 'submitted' | 'graded'
+  answer_text: string | null
+  answers: (number | null)[] | null
+  score: number | null
+  feedback: string | null
+  is_late: boolean
+  submitted_at: string | null
+  graded_at: string | null
+}
+
+export interface Assignment {
+  id: string
+  type: AssignmentType
+  title: string
+  description: string | null
+  due_at: string | null
+  is_overdue: boolean
+  max_score: number
+  status: 'draft' | 'published'
+  published_at: string | null
+  created_at: string | null
+  schedule?: { id: string; title: string }
+  tenant?: TenantSummary
+  submissions_count?: number
+  questions?: QuizQuestion[]
+  submission?: Submission | null
+}
+
+export interface AssignmentDetail extends Assignment {
+  roster: { student: { id: string; name: string }; submission: Submission | null }[]
+}
+
 export interface AppNotification {
   id: string
   body: string
