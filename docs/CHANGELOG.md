@@ -53,3 +53,10 @@ No application code, migrations, database changes, or production configuration w
 - Updated the repository architecture and local setup documentation to match the monorepo layout.
 - The remote repository must be made private before any source is pushed; no source has been pushed while it is public.
 - No EDUVERSE database migrations or production business workflows were added.
+
+## 2026-11-26 — Frontend connected to the MVP API
+
+- Replaced placeholder role pages with working pages: login (OTP), marketplace, course detail, lessons with YouTube player, student dashboard, teacher studio and course editor, parent portal, center admin, platform admin, Telegram linking.
+- Added a typed API client (`src/lib/api.ts`), shared types, and the Vite `/api` proxy to the Laravel backend.
+- Studio: when a course has no cover, the first YouTube lesson's thumbnail is used.
+- Verified: backend tests 20/20, frontend lint and build clean, HTTP smoke test across all roles including manual payment confirmation and cross-tenant 403 checks.

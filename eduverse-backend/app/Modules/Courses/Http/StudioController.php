@@ -244,7 +244,15 @@ class StudioController extends Controller
             throw ValidationException::withMessages(['video_url' => 'YouTube havolasi noto\'g\'ri. Masalan: https://www.youtube.com/watch?v=XXXXXXXXXXX']);
         }
 
-        $lesson->video_asset_id = $youtube->createAsset($tenant, $videoId)->id;
+        $asset = $youtube->createAsset($tenant, $videoId);
+        $lesson->video_asset_id = $asset->id;
+
+        // Kursga muqova berilmagan bo'lsa, birinchi videoning rasmi qo'yiladi.
+        $course = $lesson->course ?? Course::find($lesson->course_id);
+
+        if ($course && ! $course->thumbnail_url) {
+            $course->forceFill(['thumbnail_url' => $asset->thumbnail_url])->save();
+        }
     }
 
     private function validateCourse(Request $request, bool $partial = false): array

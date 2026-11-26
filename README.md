@@ -9,10 +9,17 @@ architecture documentation and the first frontend/backend scaffolds together.
 - `eduverse-frontend/` — React, TypeScript, Vite, Tailwind CSS, and shadcn/ui.
 - `eduverse-backend/` — Laravel 13 modular-monolith scaffold.
 
-The application folders are scaffolds: role workspaces are placeholders, the
-API is not connected, and production business logic and EDUVERSE database
-migrations are not implemented. Review the design documents before enabling
-application migrations.
+Current state (MVP): OTP login, marketplace, course studio with YouTube lessons,
+enrollment, manual payment confirmation, student progress, parent portal,
+center/platform admin and Telegram linking work end to end; the React app talks
+to the `/api/v1` backend through the Vite proxy. Click/Payme, WebAuthn, private
+HLS video and the other modules in `docs/` are not implemented yet. See
+`PROGRESS.md` for the live status.
+
+Demo data: `php artisan migrate --seed`, then sign in with `+998900000001` …
+`+998900000006` (platform admin, center admin, teacher, student, parent,
+independent teacher). With `OTP_EXPOSE_CODE=true` in a local `.env` the OTP
+code is shown on screen.
 
 ## Local development
 
@@ -36,7 +43,8 @@ php artisan serve --port=8000
 ```
 
 Run checks from each app directory with `npm run build`, `npm run lint`, and
-`php artisan test`. Do not run EDUVERSE migrations until the schema is approved.
+`php artisan test`. PHP is not on PATH under OpenServer; call it as
+`D:\OSPanel\modules\PHP-8.4\php.exe` or open the OpenServer console.
 
 ## Privacy and licensing
 

@@ -2,48 +2,60 @@ import {
   BookOpen,
   Building2,
   GraduationCap,
+  Home,
   LayoutDashboard,
+  LogIn,
+  LogOut,
   Store,
   UsersRound,
   Workflow,
   type LucideIcon,
 } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useNavigate } from 'react-router'
+import { useAuth } from '@/features/auth/AuthContext'
 
-const navigationItems: {
+interface NavItem {
   label: string
   to: string
   icon: LucideIcon
   end?: boolean
-}[] = [
-  { label: 'Overview', to: '/', icon: LayoutDashboard, end: true },
-  { label: 'Marketplace', to: '/marketplace', icon: Store },
-  { label: 'Student', to: '/student', icon: BookOpen },
-  { label: 'Teacher studio', to: '/teacher', icon: GraduationCap },
-  { label: 'Parent portal', to: '/parent', icon: UsersRound },
-  { label: 'Center admin', to: '/center-admin', icon: Building2 },
-  { label: 'Platform admin', to: '/platform-admin', icon: Workflow },
-]
+}
 
 export function AppShell() {
+  const { user, signOut, tenantsWithRole } = useAuth()
+  const navigate = useNavigate()
+
+  const items: NavItem[] = [
+    { label: 'Bosh sahifa', to: '/', icon: Home, end: true },
+    { label: 'Kurslar', to: '/kurslar', icon: Store },
+  ]
+
+  if (user) {
+    items.push({ label: 'Mening kabinetim', to: '/kabinet', icon: LayoutDashboard })
+    items.push({ label: 'Ota-ona portali', to: '/ota-ona', icon: UsersRound })
+    if (tenantsWithRole('teacher', 'center_admin').length > 0)
+      items.push({ label: "O'qituvchi studiyasi", to: '/studiya', icon: GraduationCap })
+    if (tenantsWithRole('center_admin').length > 0)
+      items.push({ label: 'Markaz boshqaruvi', to: '/markaz', icon: Building2 })
+    if (user.is_platform_admin) items.push({ label: 'Platforma', to: '/platforma', icon: Workflow })
+  }
+
   return (
     <div className="app-shell">
       <aside className="app-sidebar">
-        <NavLink className="brand" to="/" aria-label="EDUVERSE home">
+        <NavLink className="brand" to="/" aria-label="EDUVERSE bosh sahifa">
           <span className="brand-mark">E</span>
           <span className="brand-name">EDUVERSE</span>
         </NavLink>
 
-        <p className="navigation-label">WORKSPACE</p>
-        <nav className="primary-navigation" aria-label="Main navigation">
-          {navigationItems.map(({ label, to, icon: Icon, end }) => (
+        <p className="navigation-label">MENYU</p>
+        <nav className="primary-navigation" aria-label="Asosiy menyu">
+          {items.map(({ label, to, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
-              className={({ isActive }) =>
-                isActive ? 'navigation-link is-active' : 'navigation-link'
-              }
+              className={({ isActive }) => (isActive ? 'navigation-link is-active' : 'navigation-link')}
             >
               <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
               <span>{label}</span>
@@ -52,15 +64,33 @@ export function AppShell() {
         </nav>
 
         <div className="sidebar-note">
-          <span className="status-dot" aria-hidden="true" />
-          <span>Project scaffold</span>
+          <BookOpen aria-hidden="true" size={14} />
+          <span>Bilim — kelajak poydevori</span>
         </div>
       </aside>
 
       <div className="app-main">
         <header className="topbar">
-          <span className="topbar-caption">EDUCATION MARKETPLACE SAAS</span>
-          <span className="environment-badge">Local development</span>
+          <span className="topbar-caption">TA'LIM MARKETPLEYSI</span>
+          {user ? (
+            <div className="flex items-center gap-3 text-sm">
+              <span className="hidden text-muted-foreground sm:inline">{user.name}</span>
+              <button
+                type="button"
+                className="environment-badge flex items-center gap-1.5"
+                onClick={async () => {
+                  await signOut()
+                  navigate('/')
+                }}
+              >
+                <LogOut size={13} aria-hidden="true" /> Chiqish
+              </button>
+            </div>
+          ) : (
+            <NavLink to="/kirish" className="environment-badge flex items-center gap-1.5 no-underline">
+              <LogIn size={13} aria-hidden="true" /> Kirish
+            </NavLink>
+          )}
         </header>
         <main className="page-content">
           <Outlet />
