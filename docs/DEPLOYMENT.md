@@ -93,180 +93,139 @@ Add to Windows hosts file (`C:\Windows\System32\drivers\etc\hosts`):
 
 ---
 
-## 3. Production Deployment (Ubuntu LTS; release TBD)
+## 3. Production Deployment (Ubuntu 24.04 + Nginx)
 
-Select an Ubuntu LTS release and matching supported PHP/MySQL packages after the backend framework and provider requirements are known. The package-install commands and Nginx configuration below are illustrative and have not been tested on a production host.
+Barcha fayllar `deploy/` papkasida. Skriptlar sintaksisi, shablonlar va nginx konfiguratsiyasi CI'da
+(`deploy-config` job: shellcheck + `nginx:1.24` da `nginx -t`) tekshiriladi. Release yig'ish
+(`composer --no-dev`, frontend build, migrate, keshlar, doctor) va nginx marshrutlari lokalda haqiqiy
+release ustida sinalgan. To'liq `provision.sh` hali haqiqiy Ubuntu serverda ishga tushirilmagan —
+birinchi o'rnatishni staging serverda qiling.
 
-### Server Requirements
+### Topologiya
 
-| Resource | Minimum | Recommended |
-|---|---|---|
-| CPU / RAM / disk | To be sized from workload and load tests | Not yet determined |
-| OS | Supported Ubuntu LTS release | Select before implementation |
-| PHP / MySQL / Nginx | Versions compatible with the supported Laravel release | Pin and test one target matrix in CI/staging |
-
-### Initial Server Setup
-
-```bash
-# Update system
-sudo apt update && sudo apt upgrade -y
-
-# Install required packages
-sudo apt install -y nginx mysql-server php8.3-fpm php8.3-mysql \
-  php8.3-xml php8.3-curl php8.3-mbstring php8.3-zip php8.3-redis \
-  php8.3-gd php8.3-intl php8.3-sodium php8.3-bcmath \
-  redis-server supervisor certbot python3-certbot-nginx \
-  git curl unzip ffmpeg
-
-# Install Composer
-curl -sS https://getcomposer.org/installer | php
-sudo mv composer.phar /usr/local/bin/composer
-
-# Install Node.js (via nvm)
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
-nvm install 24
-nvm use 24
+```
+https://eduverse.uz ─ nginx ─┬─ /             → releases/<vaqt>/frontend   (React SPA, index.html fallback)
+                             ├─ /assets/*     → 1 yil kesh (Vite xeshlangan fayllar)
+                             ├─ /api/*, /up   → php-fpm (pool `eduverse`) → backend/public/index.php
+                             └─ www., http:// → 301 https://eduverse.uz
 ```
 
-### Production Nginx Config
+Bitta domen bo'lgani uchun CORS kerak emas; Telegram/Click/Payme webhooklari `https://eduverse.uz/api/v1/webhooks/...`.
 
-```nginx
-server {
-    listen 80;
-    server_name eduverse.uz *.eduverse.uz;
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
-    server_name eduverse.uz *.eduverse.uz;
-
-    ssl_certificate /etc/letsencrypt/live/eduverse.uz/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/eduverse.uz/privkey.pem;
-
-    root /var/www/eduverse-backend/public;
-    index index.php;
-
-    client_max_body_size 150M;
-
-    # Security headers
-    add_header X-Frame-Options "SAMEORIGIN";
-    add_header X-Content-Type-Options "nosniff";
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains";
-
-    location / {
-        try_files $uri $uri/ /index.php?$query_string;
-    }
-
-    location ~ \.php$ {
-        fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
-        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
-        include fastcgi_params;
-    }
-
-    location ~* \.(jpg|jpeg|png|gif|ico|css|js|woff2)$ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
-}
+```
+/var/www/eduverse/
+├── repo.git               # bare mirror (deploy key bilan, faqat o'qish)
+├── releases/20261126…/    # backend/ frontend/ deploy/ REVISION   (oxirgi 5 tasi saqlanadi)
+├── current -> releases/…  # atomik symlink
+├── shared/.env            # 600, egasi `eduverse`
+├── shared/storage/        # loglar, sessiyalar, to'lov cheklari (app/private)
+└── backups/               # 700
+/etc/eduverse/deploy.conf  # DOMAIN, APP_DIR, REPO_URL, KEEP_RELEASES, BACKUP_*
+/opt/eduverse/*.sh         # deploy/rollback skriptlari (har deployda yangilanadi)
 ```
 
-### Supervisor Config (Queue Workers)
+| Fayl | O'rnatiladigan joy |
+|---|---|
+| `deploy/nginx/eduverse.conf` + `snippets/` | `/etc/nginx/sites-available/eduverse`, `/etc/nginx/snippets/` |
+| `deploy/php/eduverse-pool.conf` | `/etc/php/8.4/fpm/pool.d/eduverse.conf` (opcache `validate_timestamps=0`) |
+| `deploy/supervisor/eduverse-worker.conf` | `/etc/supervisor/conf.d/` — 2 ta `queue:work` |
+| `deploy/cron/eduverse` | `/etc/cron.d/eduverse` — `schedule:run` har daqiqa, zaxira 03:30 |
+| `deploy/logrotate/eduverse` | `/etc/logrotate.d/eduverse` — 14 kun |
+| `deploy/env.production.example` | `shared/.env` shabloni |
 
-```ini
-; /etc/supervisor/conf.d/eduverse-workers.conf
+### Birinchi o'rnatish
 
-[program:eduverse-worker-default]
-process_name=%(program_name)s_%(process_num)02d
-command=php /var/www/eduverse-backend/artisan queue:work --queue=default --sleep=3 --tries=3 --max-time=3600
-autostart=true
-autorestart=true
-stopasgroup=true
-killasgroup=true
-user=www-data
-numprocs=2
-redirect_stderr=true
-stdout_logfile=/var/log/eduverse/worker-default.log
+1. Server: Ubuntu 24.04, boshlanish uchun 2 vCPU / 4 GB RAM / 40 GB SSD (yuklama testidan keyin aniqlanadi).
+2. DNS: `eduverse.uz` va `www.eduverse.uz` A/AAAA yozuvlari shu serverga.
+3. Repo private bo'lsa: `REPO_URL` ni SSH ko'rinishida bering (`git@github.com:...`). Provision `eduverse` foydalanuvchisi uchun
+   ed25519 kalit yaratadi va klonlash muvaffaqiyatsiz bo'lsa public kalitni ekranga chiqaradi — uni GitHub → Settings →
+   Deploy keys ga **faqat o'qish** huquqi bilan qo'shing va skriptni qayta ishga tushiring.
+4. Provision (qayta ishga tushirish xavfsiz):
+   ```bash
+   git clone https://github.com/ORG/EDUVERSE-SAAS-.git /tmp/eduverse && cd /tmp/eduverse
+   sudo DOMAIN=eduverse.uz CERTBOT_EMAIL=admin@eduverse.uz \
+        REPO_URL=git@github.com:ORG/EDUVERSE-SAAS-.git bash deploy/scripts/provision.sh
+   ```
+   O'rnatiladi: nginx, PHP 8.4 (ondrej PPA), MySQL 8, Node 24, supervisor, certbot; `eduverse` foydalanuvchisi;
+   MySQL baza+foydalanuvchi (tasodifiy parol); `shared/.env` (APP_KEY, DB paroli, TELEGRAM_WEBHOOK_SECRET avtomatik);
+   Let's Encrypt (webroot), nginx, php-fpm pool, supervisor, cron, logrotate, ufw (22, 80, 443).
+   DNS hali tayyor bo'lmasa: `SKIP_CERTBOT=1`, keyin qayta ishga tushiring.
+5. `sudo -u eduverse nano /var/www/eduverse/shared/.env` — SMTP, `GOOGLE_CLIENT_ID`, `TELEGRAM_BOT_TOKEN/USERNAME`.
+   Google Cloud'da Authorized JavaScript origin: `https://eduverse.uz`.
+6. `sudo /opt/eduverse/deploy.sh main`
+7. Platforma boti: `sudo -u eduverse php8.4 /var/www/eduverse/current/backend/artisan telegram:webhook`
+8. Tekshiruv: `sudo -u eduverse php8.4 /var/www/eduverse/current/backend/artisan eduverse:doctor` — FAIL bo'lmasligi kerak.
 
-; Hozir barcha ishlar (Telegram, email) `default` navbatida. Alohida navbat (notifications,
-; payments, video-processing) faqat kodda `->onQueue(...)` qo'shilgandan keyin ochiladi.
-```
+### Production `.env`
 
-### Production `.env` (minimum)
-
-```dotenv
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://api.eduverse.uz          # https — markaz botlari avtomatik webhook rejimida ishlaydi
-FRONTEND_URL=https://eduverse.uz
-AUTH_EXPOSE_CODES=false
-QUEUE_CONNECTION=database                # yoki redis
-MAIL_MAILER=smtp                         # MAIL_HOST / MAIL_PORT / MAIL_USERNAME / MAIL_PASSWORD
-MAIL_FROM_ADDRESS=noreply@eduverse.uz
-GOOGLE_CLIENT_ID=...apps.googleusercontent.com   # Authorized JS origin: https://eduverse.uz
-TELEGRAM_BOT_TOKEN=...                   # platforma boti (markaz botlari kabinetdan ulanadi)
-TELEGRAM_BOT_USERNAME=...
-TELEGRAM_WEBHOOK_SECRET=...              # tasodifiy 32+ belgi
-```
-
-Deploydan oldin va keyin: `php artisan eduverse:doctor`. U xavfli sozlama (FAIL) bo'lsa 1 qaytaradi
-va deploy to'xtatilishi kerak. Platforma boti webhooki: `php artisan telegram:webhook`.
-
-### Laravel Scheduler (Cron)
-
-```bash
-# crontab -e (www-data user)
-* * * * * cd /var/www/eduverse-backend && php artisan schedule:run >> /dev/null 2>&1
-```
+To'liq shablon — `deploy/env.production.example`. Majburiy: `APP_ENV=production`, `APP_DEBUG=false`,
+`APP_URL`/`FRONTEND_URL` https, `AUTH_EXPOSE_CODES=false`, `QUEUE_CONNECTION=database`, `MAIL_MAILER=smtp`,
+`SESSION_SECURE_COOKIE=true`. `eduverse:doctor` xavfli sozlamada FAIL qaytaradi va deploy to'xtaydi.
 
 ---
 
-## 4. Deployment Procedure (required gates)
+## 4. Deployment Procedure
 
-This sequence is a future runbook outline, not an executable production script:
+```bash
+sudo /opt/eduverse/deploy.sh            # DEFAULT_REF (main)
+sudo /opt/eduverse/deploy.sh v1.2.0     # tag yoki commit
+```
 
-1. Review the release, dependency lockfiles, migration plan, feature flags, and rollback compatibility.
-2. Verify a recent encrypted backup and a successful restore test; record the backup identifier before any schema change.
-3. Build immutable backend/frontend release artifacts in CI; do not build from an unreviewed working tree on the production server.
-4. Deploy the new release to a separate release directory and validate configuration, health checks, and `nginx -t`.
-5. Apply only reviewed, backward-compatible expand/contract migrations. Any destructive migration requires a verified backup and explicit approval.
-6. Switch traffic using an atomic release-pointer strategy, run smoke checks, and monitor errors, queues, and payment/webhook processing.
-7. Restart workers in a controlled manner and verify queue health; retain the previous release until rollback is no longer needed.
+`deploy.sh` (log: `/var/log/eduverse/deploy.log`; bir vaqtda faqat bitta deploy — `flock`):
 
-Use least-privilege deployment credentials, never place secrets in Git or command history, and do not claim zero downtime until the actual deployment topology and schema migration strategy have been tested.
+1. `repo.git` yangilanadi, ref aniq commitga aylantiriladi, `git archive` → `releases/<vaqt>/` (`REVISION` fayli).
+2. `composer install --no-dev --optimize-autoloader`; frontend `npm ci && npm run build` → `frontend/`.
+3. `shared/.env` va `shared/storage` ulanadi; `eduverse:doctor` — FAIL bo'lsa to'xtaydi.
+4. MySQL zaxira (`backups/<vaqt>-pre-<sha>-db.sql.gz`), keyin `migrate --force`.
+5. `config:cache`, `route:cache`, `event:cache`, `view:cache`; `current` atomik almashtiriladi.
+6. php-fpm reload (opcache), `supervisorctl update`, `queue:restart`; health check (`/up` va bosh sahifa, server ichidan HTTPS).
+   Muvaffaqiyatsiz bo'lsa — avtomatik oldingi releasega qaytadi.
+7. Eski releaselar tozalanadi (oxirgi `KEEP_RELEASES`).
+
+1–5-qadamlarda xato bo'lsa `current` o'zgarmaydi va yarim release o'chiriladi.
+
+**Migratsiya qoidasi (expand/contract):** migratsiya swapdan oldin ishlaydi — bir necha soniya eski kod yangi
+sxema bilan ishlaydi. Shuning uchun bitta releaseda faqat qo'shuvchi o'zgarish (yangi jadval/ustun — nullable yoki default bilan).
+Ustunni o'chirish yoki nomini o'zgartirish — kod undan foydalanishni to'xtatgan keyingi releaseda. Avtomatik qaytish migratsiyani bekor qilmaydi.
+
+Frontend hozir serverda yig'iladi (oddiylik uchun). Keyinroq: CI'da artefakt yig'ib, serverga faqat tayyor arxivni yuborish.
 
 ---
 
 ## 5. Rollback Procedure
 
-1. Pause or disable the affected feature/traffic path if continued operation risks data integrity.
-2. Identify the last known-good immutable release and confirm its compatibility with the current database schema.
-3. Switch traffic back to that release using the approved release mechanism; restart/reload only the affected services and verify health.
-4. If data restoration is required, stop and obtain explicit approval after verifying the exact backup, restore point, and impact. Never restore an unverified backup or automatically reverse a migration that may have accepted new writes.
-5. Reconcile queued jobs, payment provider state, and ledger entries before reopening traffic; record the incident and follow-up actions.
+```bash
+sudo /opt/eduverse/rollback.sh                    # bittasi oldingi release
+sudo /opt/eduverse/rollback.sh 20261126120000     # aniq release
+```
+
+Kodni qaytaradi (symlink, php-fpm reload, workerlar qayta, health check). Ma'lumotlar bazasi qaytarilmaydi.
+
+Bazani tiklash kerak bo'lsa (faqat aniq zarurat va tasdiq bilan):
+1. Saytni to'xtating: `sudo -u eduverse php8.4 /var/www/eduverse/current/backend/artisan down`.
+2. Qaysi zaxira ekanini aniqlang (`ls -l /var/www/eduverse/backups`) va undan keyin yozilgan ma'lumot yo'qolishini baholang
+   (ayniqsa to'lovlar — Click/Payme kabinetidagi holat bilan solishtiring).
+3. Avval alohida bazaga tiklab tekshiring, keyin: `gunzip -c <fayl>-db.sql.gz | mysql eduverse`.
+4. `artisan up`, navbat va to'lovlarni solishtiring, hodisani yozib qo'ying.
 
 ---
 
 ## 6. SSL Certificate
 
-```bash
-# Wildcard cert for *.eduverse.uz (requires DNS challenge)
-sudo certbot certonly --manual --preferred-challenges dns \
-  -d eduverse.uz -d *.eduverse.uz
-
-# Auto-renewal (already handled by certbot timer, verify with:)
-sudo certbot renew --dry-run
-```
+`provision.sh` Let's Encrypt sertifikatini webroot usuli bilan oladi (`eduverse.uz`, `www.eduverse.uz`).
+`certbot.timer` avtomatik yangilaydi, yangilangach nginx qayta o'qiydi (`renewal-hooks/deploy/reload-nginx.sh`).
+Tekshirish: `sudo certbot renew --dry-run`. Markazlar uchun subdomenlar (`*.eduverse.uz`) kerak bo'lganda — DNS challenge bilan wildcard.
 
 ---
 
 ## 7. Backup Strategy
 
-- Define RPO/RTO, encryption, key custody, off-site retention, and legal retention before production.
-- Back up MySQL consistently using a least-privilege backup account; capture required uploaded-file/object-storage metadata and application configuration separately.
-- Monitor backup completion and integrity. A backup is not verified until an isolated restore test succeeds and is recorded.
-- Restrict restore/delete permissions; retention cleanup must be narrowly scoped, reviewed, and tested against legal holds.
-- Keep secrets out of backup logs and command-line arguments; protect backups at rest and in transit.
+- `deploy/scripts/backup.sh` har kuni 03:30 (cron): `mysqldump --single-transaction` + `storage/app` (to'lov cheklari) →
+  `/var/www/eduverse/backups/`, 600 huquq, `BACKUP_RETENTION_DAYS` (14) kun saqlanadi. Parol buyruq satrida ko'rinmaydi.
+- Har deploydan oldin qo'shimcha DB zaxira (`--db-only --tag pre-<sha>`).
+- **Bitta serverdagi zaxira — to'liq zaxira emas.** `deploy.conf` da `BACKUP_RCLONE_REMOTE` (masalan Backblaze B2 / S3) ni sozlang va `rclone` o'rnating.
+- Oyiga bir marta alohida bazaga tiklash sinovi: `gunzip -c ...-db.sql.gz | mysql eduverse_restore_test`, asosiy jadvallardagi yozuvlar sonini solishtiring va natijani yozib boring.
+- RPO hozir ≤ 24 soat (kunlik zaxira). Kamroq kerak bo'lsa — MySQL binlog yoki boshqariladigan DB.
 
 ---
 

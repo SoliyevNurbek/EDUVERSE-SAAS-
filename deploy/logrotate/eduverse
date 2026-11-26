@@ -1,0 +1,11 @@
+# → /etc/logrotate.d/eduverse
+{{APP_DIR}}/shared/storage/logs/*.log /var/log/eduverse/backup.log /var/log/eduverse/deploy.log {
+    daily
+    rotate 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    su {{APP_USER}} {{APP_USER}}
+}

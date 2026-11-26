@@ -41,3 +41,38 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: vendor/bin/pint --test
       - run: php artisan test
+
+  deploy-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck -x --severity=warning deploy/scripts/*.sh
+      - name: Shablonlarni render qilish va nginx -t (Ubuntu 24.04 dagi nginx 1.24)
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/eduverse"
+          mkdir -p "$out/snippets" "$out/certs/live/ci.example"
+          (
+            source deploy/scripts/lib.sh
+            DOMAIN=ci.example APP_DIR=/srv/eduverse APP_USER=eduverse PHP_VERSION=8.4
+            PHP_FPM_SOCK=/run/php/php8.4-fpm-eduverse.sock
+            render deploy/nginx/eduverse.conf "$out/eduverse.conf"
+            for f in deploy/nginx/snippets/*.conf; do render "$f" "$out/snippets/$(basename "$f")"; done
+            render deploy/supervisor/eduverse-worker.conf "$out/worker.conf"
+            render deploy/cron/eduverse "$out/cron"
+            render deploy/logrotate/eduverse "$out/logrotate"
+            render deploy/php/eduverse-pool.conf "$out/pool.conf"
+            render deploy/env.production.example "$out/env" APP_KEY=k DB_NAME=d DB_USER=u DB_PASSWORD=p TELEGRAM_WEBHOOK_SECRET=s
+          )
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=ci.example" \
+            -keyout "$out/certs/live/ci.example/privkey.pem" \
+            -out "$out/certs/live/ci.example/fullchain.pem" 2>/dev/null
+          printf '%s\n' 'events {}' 'http {' '  include /etc/nginx/mime.types;' \
+            '  include /etc/nginx/conf.d/eduverse.conf;' '}' > "$out/nginx.conf"
+          docker run --rm \
+            -v "$out/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$out/eduverse.conf:/etc/nginx/conf.d/eduverse.conf:ro" \
+            -v "$out/snippets:/etc/nginx/snippets:ro" \
+            -v "$out/certs:/etc/letsencrypt:ro" \
+            nginx:1.24-alpine nginx -t

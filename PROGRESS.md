@@ -88,6 +88,14 @@ E. "Hammasini tuzat" (2026-11-26)
 - [x] F4 WeeklyReports servisi: ota-onaga har bola+markaz bo'yicha 7 kunlik davomat, baholar, kutilayotgan vazifalar, darslar; `eduverse:weekly-reports`, yakshanba 19:00 Toshkent
 - [x] F5 testlar, docs, commit
 
+## TUGADI (2026-11-26): G. Production deploy (Ubuntu 24.04 + Nginx)
+Qaror: bitta domen (SPA + /api bir originda, CORS yo'q), /var/www/eduverse/{releases,shared,current}, atomik symlink.
+- [x] G1 deploy/nginx (SPA + /api → php-fpm, xavfsizlik headerlari, kesh, auth rate limit)
+- [x] G2 deploy/supervisor, cron, logrotate
+- [x] G3 scripts: provision.sh (bir marta), deploy.sh (release, doctor, backup, migrate, swap, health), rollback.sh, backup.sh
+- [x] G4 CI: skriptlarni shellcheck; DEPLOYMENT.md qayta yozish
+- [x] G5 lokal tekshiruv (bash -n, nginx -t), commit
+
 ## Keyingi qadamlar (navbat bo'yicha)
 1. [x] OpenServer yoqildi, MySQL ulandi (migratsiyalar bor)
 2. [x] Frontend: smoke test (`npm run smoke`)
@@ -96,7 +104,7 @@ E. "Hammasini tuzat" (2026-11-26)
 5. [x] Attendance, Scheduling (ADR-015)  |  [x] Assessment (test/uy vazifa)
 6. [x] Telegram eslatmalar (queue + retry), haftalik hisobot
 7. [ ] Private video (HLS) — keyinroq
-8. [ ] Production deploy (Ubuntu + Nginx) qo'llanmasi bo'yicha
+8. [x] Production deploy skriptlari (deploy/, docs/DEPLOYMENT.md). Qoldi: haqiqiy serverda birinchi provision (server, domen, DNS, deploy key kerak)
 
 ## Eslatmalar
 - Lokalda eslatmalar/jadval uzaytirish uchun: `php artisan schedule:work` (alohida oynada). Production: cron `schedule:run`.

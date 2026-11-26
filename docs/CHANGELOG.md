@@ -1,5 +1,12 @@
 # EDUVERSE Documentation Changelog
 
+## 2026-11-26 — Production deploy (Ubuntu 24.04 + Nginx)
+
+- `deploy/`: nginx (bitta domen: SPA + `/api`, xavfsizlik headerlari, kesh, API rate limit), php-fpm pool, supervisor, cron, logrotate, production `.env` shabloni.
+- `provision.sh` (bir marta, qayta ishga tushirish xavfsiz), `deploy.sh` (atomik release, doctor, zaxira → migrate, health check, avtomatik qaytish), `rollback.sh`, `backup.sh` (kunlik MySQL + cheklar, retention, ixtiyoriy rclone).
+- CI: `deploy-config` — shellcheck va nginx 1.24 da `nginx -t`.
+- DEPLOYMENT.md 3–7 bo'limlari shu skriptlar bo'yicha qayta yozildi.
+
 ## 2026-11-26 — Telegram ishonchli yetkazish va haftalik hisobot
 
 - Telegram job: 429 da Telegram aytgan vaqtdan keyin qayta; vaqtinchalik xatoda backoff (6 soat oynasi); bot bloklangan bo'lsa `undeliverable` + email zaxira, ulanish `blocked_at` bilan chetlab o'tiladi (qayta ulanishda tozalanadi).

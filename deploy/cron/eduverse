@@ -1,0 +1,10 @@
+# EDUVERSE → /etc/cron.d/eduverse (egasi root, 0644, oxirida bo'sh qator bo'lishi shart)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Laravel rejalashtiruvchisi: dars eslatmalari, jadval uzaytirish, Telegram qayta yuborish, haftalik hisobot.
+* * * * * {{APP_USER}} cd {{APP_DIR}}/current/backend && /usr/bin/php{{PHP_VERSION}} artisan schedule:run >> /dev/null 2>&1
+
+# Kunlik zaxira nusxa (MySQL + yuklangan cheklar), 03:30 server vaqti.
+30 3 * * * {{APP_USER}} /bin/bash {{APP_DIR}}/current/deploy/scripts/backup.sh >> /var/log/eduverse/backup.log 2>&1
+
