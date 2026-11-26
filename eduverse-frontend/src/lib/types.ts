@@ -33,9 +33,18 @@ export interface Me extends UserSummary {
   phone: string | null
   has_password: boolean
   google_linked: boolean
+  passkeys_count: number
   is_platform_admin: boolean
   memberships: Membership[]
   telegram: { linked: boolean; username: string | null }
+}
+
+export interface PasskeyItem {
+  id: string
+  name: string
+  synced: boolean
+  created_at: string | null
+  last_used_at: string | null
 }
 
 export interface Category {

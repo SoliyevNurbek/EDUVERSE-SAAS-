@@ -58,6 +58,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(30)->by($email($request))->response($message),
         ]);
 
+        // Passkey: email yo'q, shuning uchun faqat IP bo'yicha (imzoni taxmin qilib bo'lmaydi — limit DoS'ga qarshi).
+        RateLimiter::for('passkey-login', fn (Request $request) => Limit::perMinute(30)->by('passkey:'.$request->ip())->response($message));
+
         // Telegram: bitta bot sekundiga ~30 xabar yubora oladi — zaxira bilan 25.
         RateLimiter::for('telegram', fn (object $job) => Limit::perSecond((int) config('eduverse.notifications.telegram_per_second', 25))
             ->by('telegram:'.(method_exists($job, 'botKey') ? $job->botKey() : 'platform')));

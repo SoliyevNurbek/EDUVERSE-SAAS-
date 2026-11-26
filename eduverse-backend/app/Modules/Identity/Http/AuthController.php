@@ -273,6 +273,12 @@ class AuthController extends Controller
 
     private function issueToken(User $user, Request $request, string $message, array $extra = []): JsonResponse
     {
+        return self::tokenResponse($user, $request, $message, $extra);
+    }
+
+    /** Yangi Sanctum token va profil — barcha kirish usullari (parol, Google, passkey) uchun bir xil javob. */
+    public static function tokenResponse(User $user, Request $request, string $message, array $extra = []): JsonResponse
+    {
         $device = mb_substr((string) $request->userAgent(), 0, 120) ?: 'web';
 
         return response()->json([
@@ -316,6 +322,7 @@ class AuthController extends Controller
             'avatar_url' => $user->avatar_url,
             'has_password' => $user->password !== null,
             'google_linked' => $user->google_id !== null,
+            'passkeys_count' => $user->passkeys()->count(),
             'is_platform_admin' => $user->is_platform_admin,
             'memberships' => $memberships,
             'telegram' => $user->telegramAccount

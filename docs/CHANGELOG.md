@@ -1,5 +1,12 @@
 # EDUVERSE Documentation Changelog
 
+## 2026-11-26 — Passkey (WebAuthn) bilan kirish
+
+- `web-auth/webauthn-lib` 5.3 (ADR-006 qabul qilindi). `passkeys` jadvali, `PasskeyService`: challenge cache'da (bir martalik, maqsad va foydalanuvchiga bog'langan), RP ID = FRONTEND_URL hosti, UV majburiy, counter tekshiruvi.
+- API: `/auth/passkey/options|login` (username'siz kirish), `/passkeys` (ro'yxat, qo'shish, nomlash, o'chirish). Qo'shilganda foydalanuvchiga xabar.
+- UI: kirish sahifasida «Passkey bilan kirish», Kabinet → «Passkeylar» kartasi.
+- Testlar: haqiqiy ES256 imzoli dasturiy authenticator (fishing origin, boshqa RP, buzilgan imzo, begona userHandle, klonlangan counter, replay); brauzer E2E `npm run e2e:passkey`.
+
 ## 2026-11-26 — Production deploy (Ubuntu 24.04 + Nginx)
 
 - `deploy/`: nginx (bitta domen: SPA + `/api`, xavfsizlik headerlari, kesh, API rate limit), php-fpm pool, supervisor, cron, logrotate, production `.env` shabloni.

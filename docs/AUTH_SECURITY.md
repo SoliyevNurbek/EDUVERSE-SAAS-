@@ -42,26 +42,38 @@
 
 ## 3. WebAuthn / Passkey Flow
 
-```
-Registration:
-  POST /api/v1/auth/passkeys/registration/options
-    → Server returns PublicKeyCredentialCreationOptions
-    → Browser calls navigator.credentials.create({publicKey: options})
-    → Device prompts biometric / PIN
-    → Credential created (device-local private key, server gets public key)
-  POST /api/v1/auth/passkeys/registration/verify
-    → Server verifies attestation
-    → Stores credential_id + public_key + counter in webauthn_credentials
+> Amalga oshirilgan (2026-11-26): `web-auth/webauthn-lib` 5.3, `App\Modules\Identity\Services\PasskeyService`.
 
-Authentication:
-  POST /api/v1/auth/passkeys/authentication/options
-    → Server returns PublicKeyCredentialRequestOptions (challenge)
-  POST /api/v1/auth/passkeys/authentication/verify
-    → Server verifies assertion signature using stored public key
-    → Verifies challenge, origin, RP ID, signature, credential ownership, and applicable authenticator data
-    → Applies the approved session/token issuance policy
-    → Logs login event in login_sessions + audit_logs
 ```
+Qo'shish (tizimga kirgan foydalanuvchi, Kabinet → Passkeylar):
+  POST /api/v1/passkeys/options   → { challenge_id, options }   (PublicKeyCredentialCreationOptions, JSON/base64url)
+    rp.id = RP ID, user.id = user UUID, residentKey=required, userVerification=required,
+    attestation=none, ES256/RS256, excludeCredentials = mavjud kalitlar
+  navigator.credentials.create() → qurilma barmoq izi / Face ID / PIN so'raydi
+  POST /api/v1/passkeys { challenge_id, credential, name? }
+    → challenge (bir martalik, shu foydalanuvchiga tegishli), origin, rpId xeshi, UP+UV, imzo algoritmi tekshiriladi
+    → passkeys jadvaliga CredentialRecord (ochiq kalit, counter, backup bitlari) yoziladi
+    → foydalanuvchiga xabar: "yangi passkey qo'shildi" (token o'g'irlangan bo'lsa egasi biladi)
+
+Kirish (username'siz, discoverable credential):
+  POST /api/v1/auth/passkey/options → { challenge_id, options } (allowCredentials bo'sh, userVerification=required)
+  navigator.credentials.get()
+  POST /api/v1/auth/passkey/login { challenge_id, credential }
+    → credential_id bo'yicha kalit topiladi (lockForUpdate), userHandle egasi bilan solishtiriladi,
+      imzo, challenge, origin, rpId, UV, sign counter tekshiriladi → counter yangilanadi
+    → Sanctum token (parol/Google kirish bilan bir xil javob); bloklangan hisob — 403
+```
+
+Qoidalar:
+- **Challenge** sessiyada emas (API stateless), cache'da: `webauthn:{challenge_id}` → options, `PASSKEY_CHALLENGE_TTL` (300 s),
+  `Cache::pull` bilan bir martalik; maqsad (register/login) va foydalanuvchi ID bilan bog'langan.
+- **RP ID** = `PASSKEY_RP_ID` yoki `FRONTEND_URL` hosti. **Keyin o'zgartirilsa, barcha passkeylar ishlamay qoladi.**
+  Ruxsat etilgan originlar — `FRONTEND_URL` (+ `PASSKEY_ORIGINS`), aniq moslik; subdomenlar ruxsat etilmaydi.
+- **Counter**: kamaysa (klonlangan kalit) rad etiladi. Sinxronlanadigan passkeylar (iCloud/Google) counter'ni 0 da ushlaydi — bu ruxsat.
+- **Xato sababi** foydalanuvchiga aytilmaydi (umumiy xabar), `laravel.log` ga yoziladi.
+- **Limit**: kirish — IP bo'yicha daqiqasiga 30 (`passkey-login`); qo'shish — daqiqasiga 20; har foydalanuvchiga 10 ta passkey.
+- Brauzer: `http://localhost` dan tashqari faqat HTTPS. Testlar: `tests/Feature/PasskeyTest.php` (haqiqiy ES256 imzoli
+  dasturiy authenticator), brauzer E2E: `npm run e2e:passkey` (CDP virtual authenticator).
 
 ---
 
@@ -253,6 +265,8 @@ The browser, request body, query string, forwarded headers, uploaded files, prov
 ---
 
 ## 15. Custom-Domain Passkey and Session Strategy
+
+> Hozirgi holat: bitta domen (RP ID = FRONTEND_URL hosti). Markazlarning o'z domenlari paydo bo'lganda quyidagi tavsiya bo'yicha qaror qilinadi.
 
 Passkeys are origin- and relying-party-bound; browser cookies are host/domain-bound. A passkey registered on `auth.eduverse.uz` is not automatically usable as a passkey for unrelated tenant custom domains, and a cookie set for the platform domain cannot authenticate a custom domain.
 

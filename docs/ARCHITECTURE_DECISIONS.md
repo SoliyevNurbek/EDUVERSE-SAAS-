@@ -108,14 +108,18 @@
 
 ## ADR-006: WebAuthn Library Selection
 
-**Status:** Proposed (to be confirmed in Phase 3)
+**Status:** Accepted (2026-11-26)
 
-**Context:** PHP WebAuthn implementation needed. Options: `web-auth/webauthn-lib`, `lbuchs/webauthn`, custom.
+**Context:** PHP WebAuthn implementation needed. Options: `web-auth/webauthn-lib`, `lbuchs/webauthn`, `laragear/webauthn`, custom.
 
-**Decision (proposed):** `web-auth/webauthn-lib` (the Web Authentication Framework by Florent Morselli)
+**Decision:** `web-auth/webauthn-lib` ^5.3 (+ `symfony/serializer` — options/credential JSON uchun).
 
 **Rationale:**
-- Candidate only; verify current maintenance, supported PHP versions, and WebAuthn protocol coverage during package selection
+- WebAuthn L3 ceremony qadamlari to'liq (origin allowlist, rpId xeshi, UP/UV, backup bitlari, counter), faol qo'llab-quvvatlanadi, MIT.
+- Laravel'ga bog'liq emas — Sanctum token oqimi va stateless challenge (cache) bizning nazoratimizda.
+- O'z kriptografiyamizni yozmaymiz; testlar haqiqiy ES256 imzo bilan kutubxonaning o'zini tekshiradi.
+
+**Consequences:** Symfony komponentlari (serializer, property-info, uid, clock) qo'shildi; `symfony/serializer` 8.x PHP 8.4 talab qiladi — production PHP 8.4.
 
 ---
 

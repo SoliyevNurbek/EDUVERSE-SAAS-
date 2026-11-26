@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Modules\Identity\Models\Passkey;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Parents\Models\ParentChildLink;
 use App\Modules\Telegram\Models\TelegramAccount;
@@ -76,6 +77,11 @@ class User extends Authenticatable
     public function telegramAccount(): HasOne
     {
         return $this->hasOne(TelegramAccount::class)->where('bot_key', TelegramAccount::PLATFORM);
+    }
+
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(Passkey::class);
     }
 
     /** Barcha botlar (platforma + markaz botlari) bo'yicha ulanishlar. */

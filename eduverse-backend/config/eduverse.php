@@ -12,6 +12,17 @@ return [
         'expose_codes' => (bool) env('AUTH_EXPOSE_CODES', env('OTP_EXPOSE_CODE', false)) && env('APP_ENV') !== 'production',
     ],
 
+    'passkeys' => [
+        // RP ID — passkey bog'lanadigan domen. Bo'sh bo'lsa FRONTEND_URL hosti (masalan eduverse.uz).
+        // Diqqat: keyin o'zgartirilsa, avval yaratilgan passkeylar ishlamay qoladi.
+        'rp_id' => env('PASSKEY_RP_ID'),
+        // FRONTEND_URL dan tashqari ruxsat etilgan originlar (vergul bilan), masalan staging.
+        'extra_origins' => array_filter(explode(',', (string) env('PASSKEY_ORIGINS', ''))),
+        'challenge_ttl' => (int) env('PASSKEY_CHALLENGE_TTL', 300),
+        'timeout_seconds' => 120,
+        'max_per_user' => 10,
+    ],
+
     'notifications' => [
         // Telegramga ulanmagan, emaili tasdiqlangan foydalanuvchiga xabar email orqali ham boradi.
         'email_fallback' => (bool) env('NOTIFY_EMAIL_FALLBACK', true),

@@ -72,15 +72,16 @@ All paths below are relative to `/api/v1`. `{id}` denotes a public UUID unless s
 |---|---|---|---|---|
 | `POST /auth/otp/send` | `{ "phone": "+998..." }` | `{ "data": { "challenge_id": "...", "expires_at": "..." } }` | Public, rate-limited | Normalize phone; apply per-phone/IP limits; do not disclose whether an account exists |
 | `POST /auth/otp/verify` | `{ "challenge_id": "...", "code": "..." }` | Authenticated session summary; credential transport defined after auth decision | Public challenge; one-time OTP | Challenge expiry, attempt limit, one-time consumption; never accept tenant role from input |
-| `POST /auth/passkeys/registration/options` | Empty or current user context | WebAuthn creation options | Authenticated; user registering own credential | Fresh single-use challenge; server-configured RP ID/origin |
-| `POST /auth/passkeys/registration/verify` | WebAuthn attestation response | Credential summary | Authenticated; same user/challenge | Verify challenge, origin, RP ID, attestation/credential ownership |
-| `POST /auth/passkeys/authentication/options` | `{ "phone": "+998..." }` or discoverable-credential flow | WebAuthn request options | Public, rate-limited | Avoid account enumeration; challenge is short-lived and single-use |
-| `POST /auth/passkeys/authentication/verify` | WebAuthn assertion response | Authenticated session summary | Public challenge | Verify signature, origin, RP ID, challenge and credential; counters are not a universal replay control for synced passkeys |
+| `POST /passkeys/options` | None | `{ "data": { "challenge_id", "options" } }` | Authenticated; own credential | Fresh single-use challenge bound to the user; server-configured RP ID/origin; max 10 per user |
+| `POST /passkeys` | `{ "challenge_id", "credential": PublicKeyCredential JSON, "name"? }` | `201` credential summary | Authenticated; same user/challenge | Verify challenge, origin, RP ID, UP/UV; reject duplicate credential; notify the owner |
+| `POST /auth/passkey/options` | None (discoverable credential) | `{ "data": { "challenge_id", "options" } }` | Public, `passkey-login` limit | No account lookup → no enumeration; 5-minute single-use challenge |
+| `POST /auth/passkey/login` | `{ "challenge_id", "credential" }` | `{ "data": { "token", "user" } }` | Public challenge | Verify signature, origin, RP ID, challenge, user handle, counter; suspended → 403 |
 | `GET /auth/sessions` | None | Current user's session/device list | Authenticated | Only the current account's sessions |
 | `DELETE /auth/sessions/{id}` | None | `204` | Authenticated; owns session | Revoke only the identified session |
 | `DELETE /auth/sessions` | None | `204` | Authenticated | Revoke all sessions for the current account |
-| `GET /auth/passkeys` | None | Current user's registered credential summaries | Authenticated | Exclude credential secrets and other users' credentials |
-| `DELETE /auth/passkeys/{id}` | None | `204` | Authenticated; credential owner | Revoke only the identified credential; preserve audit history |
+| `GET /passkeys` | None | `[{ id, name, synced, created_at, last_used_at }]` | Authenticated | Only own credentials; no credential ID / public key in response |
+| `PATCH /passkeys/{id}` | `{ "name" }` | Credential summary | Authenticated; owner (else 404) | Name ≤ 80 chars |
+| `DELETE /passkeys/{id}` | None | `200` | Authenticated; owner (else 404) | Revoke only the identified credential |
 | `POST /auth/recovery/begin` | `{ "phone": "+998..." }` | Generic accepted response | Public, rate-limited | Same response regardless of account existence |
 | `POST /auth/recovery/verify` | Challenge UUID and code | Short-lived recovery capability | Public challenge; one-time OTP | Bounded attempts and expiry; never return a reusable session token in an unsafe channel |
 | `POST /auth/recovery/complete` | Recovery capability and approved credential changes | Session summary | Recovery capability | Consume once; revoke sessions per recovery policy |

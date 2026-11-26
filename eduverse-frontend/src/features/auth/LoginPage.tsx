@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, KeyRound, Mail, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, Fingerprint, KeyRound, Mail, ShieldCheck, Sparkles } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import type { Me } from '@/lib/types'
 import { ErrorBox, Field, Input, SuccessBox } from '@/shared/components/ui'
 import { useAuth } from './AuthContext'
 import { GoogleButton } from './GoogleButton'
+import { getPasskey, passkeyErrorMessage, passkeysSupported } from './webauthn'
 
 type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset'
 
@@ -113,6 +114,21 @@ export function LoginPage() {
     onSuccess: finish,
   })
 
+  const passkey = useMutation({
+    mutationFn: async () => {
+      const start = (await api<{ challenge_id: string; options: Record<string, unknown> }>('/auth/passkey/options', { method: 'POST' })).data
+      let credential: Record<string, unknown>
+      try {
+        credential = await getPasskey(start.options)
+      } catch (e) {
+        const message = passkeyErrorMessage(e)
+        if (message === null) return null // foydalanuvchi oynani yopdi
+        throw new Error(message)
+      }
+      return finish(await api<TokenResult>('/auth/passkey/login', { method: 'POST', body: { challenge_id: start.challenge_id, credential } }))
+    },
+  })
+
   if (user) return <Navigate to={back} replace />
 
   const go = (m: Mode) => {
@@ -147,7 +163,7 @@ export function LoginPage() {
           <ul>
             <li><Sparkles size={16} /> Video darslar, jadval va davomat</li>
             <li><ShieldCheck size={16} /> Ota-onalarga Telegram orqali xabarlar</li>
-            <li><KeyRound size={16} /> Google yoki email bilan xavfsiz kirish</li>
+            <li><KeyRound size={16} /> Passkey, Google yoki email bilan xavfsiz kirish</li>
           </ul>
         </div>
         <p className="auth-aside-foot">© EDUVERSE — ta'lim platformasi</p>
@@ -173,7 +189,16 @@ export function LoginPage() {
                   Google tugmasi uchun backend <code>.env</code> ga <code>GOOGLE_CLIENT_ID</code> yozing.
                 </p>
               ) : null}
-              {(googleId || import.meta.env.DEV) && <div className="auth-divider"><span>yoki email bilan</span></div>}
+              {mode === 'login' && passkeysSupported() && (
+                <div className={googleId ? 'mt-3' : 'mt-7'}>
+                  <Button type="button" size="lg" variant="outline" className="w-full gap-2" disabled={passkey.isPending} onClick={() => passkey.mutate()}>
+                    <Fingerprint size={18} aria-hidden="true" />
+                    {passkey.isPending ? 'Kuting…' : 'Passkey bilan kirish'}
+                  </Button>
+                  {passkey.error && <div className="mt-3"><ErrorBox error={passkey.error} /></div>}
+                </div>
+              )}
+              {(googleId || import.meta.env.DEV || (mode === 'login' && passkeysSupported())) && <div className="auth-divider"><span>yoki email bilan</span></div>}
             </>
           )}
 

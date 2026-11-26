@@ -96,11 +96,21 @@ Qaror: bitta domen (SPA + /api bir originda, CORS yo'q), /var/www/eduverse/{rele
 - [x] G4 CI: skriptlarni shellcheck; DEPLOYMENT.md qayta yozish
 - [x] G5 lokal tekshiruv (bash -n, nginx -t), commit
 
+## TUGADI (2026-11-26): H. WebAuthn / passkey
+Qaror: web-auth/webauthn-lib 5.3; challenge cache'da (5 daq, bir martalik, challenge_id bilan — API stateless);
+RP ID = FRONTEND_URL hosti; discoverable credential (username'siz kirish); passkey qo'shilganda xabar.
+- [x] H1 composer paket, migratsiya `passkeys`, model
+- [x] H2 Servis: ro'yxatdan o'tkazish/kirish options + verify (counter, origin, rpId, UV)
+- [x] H3 API: /auth/passkey/options, /auth/passkey/login; /passkeys (list, options, create, rename, delete)
+- [x] H4 Testlar (haqiqiy ES256 imzo bilan soxta authenticator)
+- [x] H5 Frontend: kirish sahifasida "Passkey bilan kirish", profilda passkeylar boshqaruvi
+- [x] H6 lint/build, smoke, docs, commit
+
 ## Keyingi qadamlar (navbat bo'yicha)
 1. [x] OpenServer yoqildi, MySQL ulandi (migratsiyalar bor)
 2. [x] Frontend: smoke test (`npm run smoke`)
 3. [~] Click / Payme — kod tayyor va testlangan, O'CHIQ. Ulash uchun: shartnoma → .env kalitlar → *_ENABLED=true → kabinetda webhook URL → sandbox test (docs/PAYMENT_ARCHITECTURE.md §11)
-4. [ ] WebAuthn / passkey
+4. [x] WebAuthn / passkey (E2E: `npm run e2e:passkey`, serverlar yoqilgan bo'lsa)
 5. [x] Attendance, Scheduling (ADR-015)  |  [x] Assessment (test/uy vazifa)
 6. [x] Telegram eslatmalar (queue + retry), haftalik hisobot
 7. [ ] Private video (HLS) — keyinroq

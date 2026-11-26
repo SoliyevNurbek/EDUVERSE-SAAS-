@@ -5,6 +5,7 @@ use App\Modules\Assessment\Http\StudentAssignmentController;
 use App\Modules\Courses\Http\MarketplaceController;
 use App\Modules\Courses\Http\StudioController;
 use App\Modules\Identity\Http\AuthController;
+use App\Modules\Identity\Http\PasskeyController;
 use App\Modules\Learning\Http\LearningController;
 use App\Modules\Notifications\Http\NotificationController;
 use App\Modules\Parents\Http\ParentController;
@@ -39,6 +40,8 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/password/forgot', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-email');
     Route::post('auth/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:otp-verify');
     Route::post('auth/google', [AuthController::class, 'google'])->middleware('throttle:auth-login');
+    Route::post('auth/passkey/options', [PasskeyController::class, 'loginOptions'])->middleware('throttle:passkey-login');
+    Route::post('auth/passkey/login', [PasskeyController::class, 'login'])->middleware('throttle:passkey-login');
     Route::post('auth/otp/send', [AuthController::class, 'sendOtp'])->middleware('throttle:otp-send');
     Route::post('auth/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp-verify');
 
@@ -62,6 +65,11 @@ Route::prefix('v1')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::patch('me', [AuthController::class, 'updateMe']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+        Route::get('passkeys', [PasskeyController::class, 'index']);
+        Route::post('passkeys/options', [PasskeyController::class, 'registrationOptions'])->middleware('throttle:20,1');
+        Route::post('passkeys', [PasskeyController::class, 'store'])->middleware('throttle:20,1');
+        Route::patch('passkeys/{passkey}', [PasskeyController::class, 'update']);
+        Route::delete('passkeys/{passkey}', [PasskeyController::class, 'destroy']);
 
         // O'quvchi
         Route::post('courses/{course}/enroll', [LearningController::class, 'enroll']);

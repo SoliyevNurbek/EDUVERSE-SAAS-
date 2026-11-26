@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthContext'
+import { PasskeysCard } from '@/features/auth/PasskeysCard'
 import { TelegramCard } from '@/features/telegram/TelegramCard'
 import { api } from '@/lib/api'
 import { formatDate, formatMoney, paymentStatusLabels, relationshipLabels } from '@/lib/format'
@@ -117,6 +118,8 @@ export function StudentPage() {
           {saveName.error && <ErrorBox error={saveName.error} />}
           {saveName.isSuccess && <SuccessBox>Profil saqlandi.</SuccessBox>}
         </Card>
+
+        <PasskeysCard />
       </div>
 
       <section className="grid gap-3">
