@@ -1,5 +1,12 @@
 # EDUVERSE Documentation Changelog
 
+## 2026-11-26 — Telegram ishonchli yetkazish va haftalik hisobot
+
+- Telegram job: 429 da Telegram aytgan vaqtdan keyin qayta; vaqtinchalik xatoda backoff (6 soat oynasi); bot bloklangan bo'lsa `undeliverable` + email zaxira, ulanish `blocked_at` bilan chetlab o'tiladi (qayta ulanishda tozalanadi).
+- Har bir bot uchun yuborish tezligi cheklovi (`TELEGRAM_PER_SECOND`), xabarlarda `attempts`/`last_attempt_at`.
+- `telegram:retry-failed` (soatlik): yetib bormagan va osilib qolgan xabarlarni qayta navbatga qo'yadi.
+- `eduverse:weekly-reports` (yakshanba 19:00 Toshkent): ota-onaga har bir farzand va markaz bo'yicha davomat, baholar, kutilayotgan vazifalar, video darslar.
+
 ## 2026-11-26 — Baholash: uy vazifasi va testlar
 
 - Yangi `Assessment` moduli: guruhga uy vazifasi (o'qituvchi baholaydi, izoh bilan) va test (variantli, server avtomatik baholaydi; to'g'ri javob topshirguncha yashirin).

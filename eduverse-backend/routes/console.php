@@ -1,8 +1,11 @@
 <?php
 
+use App\Modules\Parents\Services\WeeklyReports;
 use App\Modules\Scheduling\Services\LessonReminders;
 use App\Modules\Scheduling\Services\SessionGenerator;
 use App\Modules\Telegram\Services\TelegramBot;
+use App\Modules\Telegram\Services\TelegramRetrier;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 
 Artisan::command('telegram:webhook {url? : Ommaviy HTTPS manzil, masalan https://api.example.uz}', function (TelegramBot $bot) {
@@ -40,6 +43,24 @@ Artisan::command('eduverse:schedules-extend', function (SessionGenerator $genera
     $this->info("Yangilangan guruhlar: {$count}");
 })->purpose('Faol guruhlar uchun kelgusi darslarni yaratish');
 
+Artisan::command('telegram:retry-failed {--hours=24 : Shu soatdan eski xabarlar olinmaydi}', function (TelegramRetrier $retrier) {
+    $this->info("Qayta navbatga qo'yildi: ".$retrier->retry((int) $this->option('hours')));
+})->purpose('Yetib bormagan yoki osilib qolgan Telegram xabarlarini qayta yuborish');
+
+Artisan::command('eduverse:weekly-reports {--date= : Shu sana tushgan hafta uchun (YYYY-MM-DD), standart — joriy hafta}', function (WeeklyReports $reports) {
+    $date = $this->option('date');
+    $reference = $date ? CarbonImmutable::parse($date, config('eduverse.notifications.report_timezone')) : null;
+    $this->info('Yuborilgan hisobotlar: '.$reports->send($reference));
+})->purpose('Ota-onalarga haftalik hisobot (davomat, baholar, vazifalar)');
+
 // Production'da cron: * * * * * php artisan schedule:run
 Schedule::command('eduverse:lesson-reminders')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('eduverse:schedules-extend')->dailyAt('01:00')->withoutOverlapping();
+Schedule::command('telegram:retry-failed')->hourly()->withoutOverlapping();
+
+if (config('eduverse.notifications.weekly_reports')) {
+    Schedule::command('eduverse:weekly-reports')
+        ->weeklyOn(0, config('eduverse.notifications.weekly_report_time'))
+        ->timezone(config('eduverse.notifications.report_timezone'))
+        ->withoutOverlapping();
+}

@@ -21,7 +21,8 @@ class TelegramNotifier
     public function notify(User $user, string $text, string $idempotencyKey, Tenant|int|null $tenant = null): ?string
     {
         $tenantId = $tenant instanceof Tenant ? $tenant->id : $tenant;
-        $accounts = $user->telegramAccounts()->get()->keyBy('bot_key');
+        // Botni bloklagan ulanishlarga yubormaymiz (qayta ulanganda blocked_at tozalanadi).
+        $accounts = $user->telegramAccounts()->whereNull('blocked_at')->get()->keyBy('bot_key');
 
         $account = null;
         if ($tenantId && $this->bots->activeForTenant($tenantId)) {

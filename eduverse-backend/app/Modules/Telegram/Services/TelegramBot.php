@@ -88,7 +88,13 @@ class TelegramBot
         $response = Http::timeout($timeout)->post('https://api.telegram.org/bot'.$this->token().'/'.$method, $payload);
 
         if (! $response->successful() || $response->json('ok') !== true) {
-            throw new RuntimeException('Telegram API xatosi: '.($response->json('description') ?? $response->status()));
+            $retryAfter = $response->json('parameters.retry_after');
+
+            throw new TelegramApiException(
+                (string) ($response->json('description') ?? $response->status()),
+                (int) ($response->json('error_code') ?? $response->status()),
+                $retryAfter !== null ? (int) $retryAfter : null,
+            );
         }
 
         return (array) $response->json('result');

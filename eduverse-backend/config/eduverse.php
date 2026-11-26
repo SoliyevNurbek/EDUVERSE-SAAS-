@@ -15,6 +15,12 @@ return [
     'notifications' => [
         // Telegramga ulanmagan, emaili tasdiqlangan foydalanuvchiga xabar email orqali ham boradi.
         'email_fallback' => (bool) env('NOTIFY_EMAIL_FALLBACK', true),
+        // Bitta bot orqali sekundiga yuboriladigan xabarlar (Telegram limiti ~30).
+        'telegram_per_second' => (int) env('TELEGRAM_PER_SECOND', 25),
+        // Ota-onaga haftalik hisobot (yakshanba kechqurun, Toshkent vaqti).
+        'weekly_reports' => (bool) env('WEEKLY_REPORTS_ENABLED', true),
+        'weekly_report_time' => env('WEEKLY_REPORT_TIME', '19:00'),
+        'report_timezone' => env('REPORT_TIMEZONE', 'Asia/Tashkent'),
     ],
 
     'otp' => [

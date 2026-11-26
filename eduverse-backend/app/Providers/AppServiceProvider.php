@@ -58,6 +58,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(30)->by($email($request))->response($message),
         ]);
 
+        // Telegram: bitta bot sekundiga ~30 xabar yubora oladi — zaxira bilan 25.
+        RateLimiter::for('telegram', fn (object $job) => Limit::perSecond((int) config('eduverse.notifications.telegram_per_second', 25))
+            ->by('telegram:'.(method_exists($job, 'botKey') ? $job->botKey() : 'platform')));
+
         RateLimiter::for('otp-verify', fn (Request $request) => Limit::perMinute(10)->by($request->ip())->response($message));
     }
 }

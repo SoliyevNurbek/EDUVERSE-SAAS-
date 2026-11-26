@@ -81,13 +81,20 @@ E. "Hammasini tuzat" (2026-11-26)
   - [x] backend+testlar  [x] frontend (SchedulePage, StudentPage, ParentPage)  [x] smoke+commit
 - Click/Payme: shartnoma va kalitlar kerak — kod tayyor, kalitsiz ulab bo'lmaydi
 
+## TUGADI (2026-11-26): F. Telegram ishonchli yetkazish + haftalik hisobot
+- [x] F1 migratsiya: telegram_messages.attempts/last_attempt_at; telegram_accounts.blocked_at
+- [x] F2 TelegramApiException (429 retry_after, 403 blocked); job: retryUntil 6 soat, 429 → release, bloklangan → undeliverable + email fallback; rate limit per bot
+- [x] F3 `telegram:retry-failed` buyrug'i (failed + osilib qolgan queued), soatlik schedule
+- [x] F4 WeeklyReports servisi: ota-onaga har bola+markaz bo'yicha 7 kunlik davomat, baholar, kutilayotgan vazifalar, darslar; `eduverse:weekly-reports`, yakshanba 19:00 Toshkent
+- [x] F5 testlar, docs, commit
+
 ## Keyingi qadamlar (navbat bo'yicha)
 1. [x] OpenServer yoqildi, MySQL ulandi (migratsiyalar bor)
 2. [x] Frontend: smoke test (`npm run smoke`)
 3. [~] Click / Payme — kod tayyor va testlangan, O'CHIQ. Ulash uchun: shartnoma → .env kalitlar → *_ENABLED=true → kabinetda webhook URL → sandbox test (docs/PAYMENT_ARCHITECTURE.md §11)
 4. [ ] WebAuthn / passkey
 5. [x] Attendance, Scheduling (ADR-015)  |  [x] Assessment (test/uy vazifa)
-6. [ ] Telegram eslatmalar (queue + retry), haftalik hisobot
+6. [x] Telegram eslatmalar (queue + retry), haftalik hisobot
 7. [ ] Private video (HLS) — keyinroq
 8. [ ] Production deploy (Ubuntu + Nginx) qo'llanmasi bo'yicha
 

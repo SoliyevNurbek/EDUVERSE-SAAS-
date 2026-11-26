@@ -127,46 +127,26 @@ Middleware validates:
 
 ## 6. Telegram Notification Sending
 
-```php
-// Job: SendTelegramNotification
-class SendTelegramNotification implements ShouldQueue
-{
-    use InteractsWithQueue;
+> Amalga oshirilgan (2026-11-26): `App\Modules\Telegram\Jobs\SendTelegramMessage`.
 
-    public int $tries = 3;
-    public int $backoff = 60; // seconds between retries
+`Notifier` → `TelegramNotifier` `telegram_messages` ga yozuv qo'yadi (idempotency kaliti noyob) va jobni `afterCommit` bilan navbatga qo'yadi.
 
-    public function handle(TelegramBotService $bot): void
-    {
-        // Idempotency check
-        if (TelegramMessage::where('idempotency_key', $this->idempotencyKey)->exists()) {
-            return; // Already sent
-        }
+| Holat | Ma'nosi |
+|---|---|
+| `queued` | navbatda |
+| `retrying` | vaqtinchalik xato yoki 429, qayta urinadi |
+| `sent` | yetkazildi |
+| `failed` | barcha urinishlar tugadi — `telegram:retry-failed` qayta qo'yadi |
+| `undeliverable` | foydalanuvchi botni bloklagan / chat yo'q — qayta urinilmaydi |
+| `skipped` | bot sozlanmagan yoki uzilgan |
 
-        $result = $bot->sendMessage($this->chatId, $this->text);
-
-        TelegramMessage::create([
-            'telegram_account_id' => $this->accountId,
-            'chat_id' => $this->chatId,
-            'message_text' => $this->text,
-            'status' => $result->ok ? 'sent' : 'failed',
-            'idempotency_key' => $this->idempotencyKey,
-            'attempts' => $this->attempts(),
-            'sent_at' => $result->ok ? now() : null,
-        ]);
-
-        if (!$result->ok) {
-            throw new TelegramSendException($result->description);
-        }
-    }
-
-    public function failed(\Throwable $e): void
-    {
-        // Log final failure after all retries exhausted
-        Log::error('Telegram notification failed permanently', [...]);
-    }
-}
-```
+Qoidalar:
+- Vaqtinchalik xato (tarmoq, 5xx): backoff 10s → 1m → 5m → 15m, jami 5 ta xato, oyna 6 soat (`retryUntil`).
+- 429: `parameters.retry_after` soniyadan keyin `release()`, xato sifatida hisoblanmaydi.
+- 403 yoki «chat not found»: `undeliverable`, `telegram_accounts.blocked_at` belgilanadi, emaili tasdiqlangan bo'lsa xabar emailga ketadi. Keyingi xabarlar bu ulanishni chetlab o'tadi; `/start` bilan qayta ulanganda `blocked_at` tozalanadi.
+- Tezlik: har bir bot uchun sekundiga `TELEGRAM_PER_SECOND` (standart 25) — `RateLimited('telegram')` middleware.
+- `attempts`, `last_attempt_at` — har bir xabarda.
+- `telegram:retry-failed` (soatlik): `failed` hamda 30 daqiqadan beri o'zgarmagan `queued`/`retrying` xabarlarni (24 soatdan yosh, 15 urinishdan kam) shartli yangilash bilan qayta navbatga qo'yadi.
 
 ---
 
@@ -199,22 +179,21 @@ Stored in `notification_preferences` table. The `NotificationDispatcher` checks 
 
 ## 8. Weekly Report Generation
 
-```
-Cron: Every Sunday at 08:00 Tashkent time
-  → GenerateWeeklyParentReport job dispatched for each active parent
+> Amalga oshirilgan (2026-11-26): `App\Modules\Parents\Services\WeeklyReports`, buyruq `eduverse:weekly-reports [--date=YYYY-MM-DD]`.
 
-Report includes:
-  - Lessons attended this week (attendance count / total)
-  - Tests completed + average score
-  - Homework submitted count
-  - Overall progress per course (% complete)
-  - Upcoming lessons next week
-
-Delivery:
-  - Formatted Telegram message (with emoji formatting)
-  - PDF report attached to email (if email provided)
-  - In-app notification with link to full report
 ```
+Cron: har yakshanba WEEKLY_REPORT_TIME (19:00) REPORT_TIMEZONE (Asia/Tashkent) bo'yicha
+  → har bir faol ota-ona–farzand bog'lanishi × farzand o'qiydigan har bir markaz uchun bitta xabar
+```
+
+Hafta — dushanba 00:00 dan keyingi dushanbagacha (hisobot vaqt zonasida). Xabarda:
+- Davomat: kelgan (present+late) / jami belgilangan darslar, holatlar bo'yicha.
+- Shu hafta baholangan topshiriqlar: ball / maksimal.
+- Topshirilmagan, muddati hozirdan keyingi hafta oxirigacha bo'lgan vazifalar.
+- Shu hafta yakunlangan video darslar soni.
+
+Faoliyat bo'lmagan markaz uchun xabar yuborilmaydi. Yetkazish — `Notifier` (sayt ichida + markaz boti/platforma boti, bo'lmasa email).
+Idempotency kaliti `weekly-report-{link}-{tenant}-{ISO hafta}` — qayta ishga tushirish xavfsiz. O'chirish: `WEEKLY_REPORTS_ENABLED=false`.
 
 ---
 

@@ -59,7 +59,7 @@ class TelegramUpdateHandler
             TelegramAccount::where('bot_key', $key)->where('chat_id', $chatId)->where('user_id', '!=', $link->user_id)->delete();
             TelegramAccount::updateOrCreate(
                 ['user_id' => $link->user_id, 'bot_key' => $key],
-                ['tenant_id' => $bot?->tenant_id, 'chat_id' => $chatId, 'username' => $username, 'linked_at' => now()],
+                ['tenant_id' => $bot?->tenant_id, 'chat_id' => $chatId, 'username' => $username, 'linked_at' => now(), 'blocked_at' => null],
             );
 
             return "✅ Hisobingiz {$center} botiga ulandi! Endi darslar, davomat, to'lovlar va farzandingiz natijalari haqidagi xabarlarni shu yerda olasiz.";
