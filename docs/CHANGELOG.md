@@ -1,5 +1,11 @@
 # EDUVERSE Documentation Changelog
 
+## 2026-11-26 — Email/Google kirish, markaz Telegram botlari, Ivory & Ink dizayni
+
+- Kirish: email+parol (6 xonali kod bilan tasdiqlash, parolni tiklash) va Google Identity Services. Telefon OTP `AUTH_PHONE_OTP=false` bilan o'chiq. A'zo qo'shish, guruhga o'quvchi, ota-ona bog'lash va markaz egasi endi email orqali.
+- Markaz Telegram botlari (ADR-016): markaz admini @BotFather tokenini ulaydi; token shifrlangan; markazga oid xabarlar markaz boti orqali, bo'lmasa platforma boti orqali. Lokal: `php artisan telegram:poll`.
+- Frontend: to'liq ekranli kirish sahifasi, Fraunces serif sarlavhalar, siyoh-ko'k va shampan oltin palitrasi.
+
 ## 2026-11-25 — Phase 0/1 architecture package
 
 - Recorded the read-only Windows/OpenServer environment audit, including available binaries, PATH/runtime gaps, and compatibility items that remain unverified.

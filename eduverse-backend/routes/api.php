@@ -11,6 +11,7 @@ use App\Modules\Payments\Http\Webhooks\PaymeWebhookController;
 use App\Modules\Scheduling\Http\ScheduleController;
 use App\Modules\Scheduling\Http\TimetableController;
 use App\Modules\Telegram\Http\TelegramController;
+use App\Modules\Telegram\Http\TenantBotController;
 use App\Modules\Tenancy\Http\PlatformController;
 use App\Modules\Tenancy\Http\TenantAdminController;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,7 @@ Route::prefix('v1')->group(function () {
     Route::post('webhooks/payme', PaymeWebhookController::class)->middleware('throttle:120,1');
 
     Route::post('webhooks/telegram', [TelegramController::class, 'webhook'])->middleware('throttle:120,1');
+    Route::post('webhooks/telegram/bots/{bot}', [TelegramController::class, 'tenantWebhook'])->middleware('throttle:240,1');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
@@ -83,6 +85,7 @@ Route::prefix('v1')->group(function () {
         Route::post('telegram/link-tokens', [TelegramController::class, 'createLinkToken'])->middleware('throttle:10,1');
         Route::get('telegram/account', [TelegramController::class, 'account']);
         Route::delete('telegram/account', [TelegramController::class, 'unlink']);
+        Route::get('telegram/bots', [TelegramController::class, 'bots']);
 
         // Tenant (o'quv markazi) ichidagi amallar
         Route::prefix('t/{tenant}')->group(function () {
@@ -117,6 +120,10 @@ Route::prefix('v1')->group(function () {
             Route::put('sessions/{session}/attendance', [ScheduleController::class, 'markAttendance']);
 
             Route::get('admin/overview', [TenantAdminController::class, 'overview']);
+            Route::get('admin/telegram-bot', [TenantBotController::class, 'show']);
+            Route::put('admin/telegram-bot', [TenantBotController::class, 'connect'])->middleware('throttle:10,1');
+            Route::post('admin/telegram-bot/test', [TenantBotController::class, 'test'])->middleware('throttle:10,1');
+            Route::delete('admin/telegram-bot', [TenantBotController::class, 'disconnect']);
             Route::patch('admin/settings', [TenantAdminController::class, 'updateSettings']);
             Route::get('admin/members', [TenantAdminController::class, 'members']);
             Route::post('admin/members', [TenantAdminController::class, 'addMember']);

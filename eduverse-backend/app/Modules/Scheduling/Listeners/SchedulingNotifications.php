@@ -35,7 +35,7 @@ class SchedulingNotifications
         }
 
         foreach ($record->student->activeParents as $parent) {
-            $this->telegram->notify($parent, $text, "attendance-{$record->uuid}-{$record->status}-parent-{$parent->uuid}");
+            $this->telegram->notify($parent, $text, "attendance-{$record->uuid}-{$record->status}-parent-{$parent->uuid}", $session->schedule->tenant_id);
         }
     }
 
@@ -45,7 +45,7 @@ class SchedulingNotifications
         $text = '❌ '.self::localTime($session, 'd.m.Y H:i')." dagi «{$session->schedule->title}» darsi bekor qilindi.";
 
         foreach ($this->audience($session) as $user) {
-            $this->telegram->notify($user, $text, "session-cancelled-{$session->uuid}-{$user->uuid}");
+            $this->telegram->notify($user, $text, "session-cancelled-{$session->uuid}-{$user->uuid}", $session->schedule->tenant_id);
         }
     }
 

@@ -58,7 +58,7 @@ class LessonReminders
             }
 
             foreach ($this->notifications->audience($session) as $user) {
-                $this->telegram->notify($user, $text, "lesson-reminder-{$session->uuid}-{$user->uuid}");
+                $this->telegram->notify($user, $text, "lesson-reminder-{$session->uuid}-{$user->uuid}", $session->schedule->tenant_id);
                 $sent++;
             }
         }

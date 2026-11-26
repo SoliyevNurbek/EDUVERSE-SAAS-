@@ -52,6 +52,7 @@ class LearningService
             $student,
             "✅ Siz «{$course->title}» kursiga yozildingiz. Omad tilaymiz!",
             'enrollment-active-'.$enrollment->uuid,
+            $enrollment->tenant_id,
         );
 
         foreach ($student->activeParents as $parent) {
@@ -59,6 +60,7 @@ class LearningService
                 $parent,
                 "👨‍👩‍👧 Farzandingiz {$student->name} «{$course->title}» kursiga yozildi.",
                 'enrollment-active-'.$enrollment->uuid.'-parent-'.$parent->uuid,
+                $enrollment->tenant_id,
             );
         }
     }
@@ -113,13 +115,14 @@ class LearningService
             $student = $enrollment->user;
             $title = $enrollment->course->title;
 
-            $this->telegram->notify($student, "🎓 Tabriklaymiz! «{$title}» kursini to'liq tugatdingiz.", 'course-completed-'.$enrollment->uuid);
+            $this->telegram->notify($student, "🎓 Tabriklaymiz! «{$title}» kursini to'liq tugatdingiz.", 'course-completed-'.$enrollment->uuid, $enrollment->tenant_id);
 
             foreach ($student->activeParents as $parent) {
                 $this->telegram->notify(
                     $parent,
                     "🎓 Farzandingiz {$student->name} «{$title}» kursini to'liq tugatdi.",
                     'course-completed-'.$enrollment->uuid.'-parent-'.$parent->uuid,
+                    $enrollment->tenant_id,
                 );
             }
         }

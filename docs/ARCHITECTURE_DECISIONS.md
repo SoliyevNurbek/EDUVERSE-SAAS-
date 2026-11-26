@@ -229,6 +229,22 @@
 
 **Decision:** Pending business and security review. Options include a central EDUVERSE authentication origin with redirects, per-domain re-authentication, or a more constrained custom-domain scope. Do not promise seamless SSO across unrelated domains until this is decided and tested.
 
+## ADR-016: Per-Tenant Telegram Bots
+
+**Status:** Accepted (2026-11-26)
+
+**Context:** Centers want notifications to students and parents to come from their own branded bot, configured by the center admin without platform intervention. The database stays shared (single multi-tenant DB); only integrations are delegated.
+
+**Decision:**
+- `tenant_telegram_bots` (one per tenant, `bot_telegram_id` unique so one bot cannot serve two centers). Token and webhook secret use Laravel `encrypted` casts and are never returned by the API. The token is validated with `getMe` before saving.
+- `telegram_accounts` is keyed by `(user_id, bot_key)` where `bot_key` is `platform` or `tenant:{id}`; link tokens carry `tenant_id`, and a token is accepted only by the bot it was issued for.
+- Users may link a center bot only if related to that tenant (membership, enrollment, group roster, or an approved child who is).
+- `TelegramNotifier::notify(..., $tenant)` routes via the tenant bot when it is active and the user is linked to it, otherwise falls back to the platform bot. Parent-link requests stay on the platform bot.
+- Delivery: webhook `/api/v1/webhooks/telegram/bots/{uuid}` (per-bot secret header) when `APP_URL` is HTTPS; otherwise polling via `php artisan telegram:poll`.
+- Disconnecting or replacing a bot deletes that bot's chat links (they are invalid for another bot).
+
+**Consequences:** Center admins self-serve; the platform bot remains a fallback. Bot API rate limits now apply per center bot.
+
 ## ADR-015: Scheduling Model — Explicit Group Rosters and Materialized Weekly Sessions
 
 **Status:** Accepted (2026-11-26)

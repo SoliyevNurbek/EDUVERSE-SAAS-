@@ -44,6 +44,27 @@ darsdan 1 soat oldin eslatma (scheduler buyrug'i, reminded_at bilan idempotent).
 - [x] F2 O'quvchi va ota-ona sahifalarida jadval + davomat
 - [x] F3 lint/build, MySQL migrate, smoke, docs, commit
 
+## HOZIRGI ISH (2026-11-26 boshlandi): Email+Google kirish, markaz botlari, luxury dizayn
+Foydalanuvchi talabi: telefon emas — Google va email bilan kirish (to'liq ishlasin); markaz adminlari o'z
+Telegram botini ulaydi, o'quvchi/ota-onaga xabar shu bot orqali; dizayn "luxury".
+Qaror: baza umumiy qoladi (tenant_id), adminlarga faqat integratsiyalar (bot token shifrlangan) beriladi.
+A. Auth
+- [x] A1 migratsiya: users.phone nullable, google_id, avatar_url; email_verifications jadvali
+- [x] A2 register / email verify / login / forgot / reset / google / auth config endpointlari; telefon OTP o'chiq (AUTH_PHONE_OTP=false)
+- [x] A3 telefon o'rniga email: a'zo qo'shish, guruhga o'quvchi, ota-ona bog'lash, markaz egasi
+- [x] A4 demo foydalanuvchilarga email+parol (seeder + MySQL), testlar
+- [x] A5 frontend: kirish/ro'yxatdan o'tish/parolni tiklash/Google tugmasi
+B. Markaz Telegram boti
+- [x] B1 migratsiya: tenant_telegram_bots; telegram_accounts/link_tokens/messages ga tenant (bot_key)
+- [x] B2 Bot ulash API (getMe tekshiruv, webhook, test xabar), webhook /webhooks/telegram/{tenant}, `telegram:poll` lokal uchun
+- [x] B3 Notifier: markaz boti → bo'lmasa platforma boti; barcha chaqiruvlarga tenant
+- [x] B4 frontend: Markaz admin → Integratsiyalar; o'quvchi/ota-ona: markaz botlarini ulash
+- [x] B5 testlar
+C. Luxury dizayn
+- [x] C1 dizayn tokenlari, shriftlar, komponentlar
+- [x] C2 AppShell, bosh sahifa, kirish sahifasi, kurs kartalari
+- [x] C3 lint/build, smoke, docs, commit
+
 ## Keyingi qadamlar (navbat bo'yicha)
 1. [x] OpenServer yoqildi, MySQL ulandi (migratsiyalar bor)
 2. [ ] Frontend: smoke test'ni avtomatlashtirish

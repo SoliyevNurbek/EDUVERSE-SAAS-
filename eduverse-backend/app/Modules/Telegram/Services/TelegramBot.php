@@ -2,19 +2,42 @@
 
 namespace App\Modules\Telegram\Services;
 
+use App\Modules\Telegram\Models\TenantTelegramBot;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
+/**
+ * Telegram Bot API mijozi. Argumentsiz yaratilsa — platforma boti (TELEGRAM_BOT_TOKEN),
+ * forTenant() bilan — markazning o'z boti.
+ */
 class TelegramBot
 {
+    public function __construct(private ?string $token = null, private ?string $botUsername = null) {}
+
+    public static function forTenant(TenantTelegramBot $bot): self
+    {
+        return new self($bot->bot_token, $bot->bot_username);
+    }
+
+    public static function withToken(string $token): self
+    {
+        return new self($token);
+    }
+
     public function isConfigured(): bool
     {
-        return filled(config('services.telegram.bot_token'));
+        return filled($this->token());
     }
 
     public function username(): ?string
     {
-        return config('services.telegram.bot_username') ?: null;
+        return $this->botUsername ?? (config('services.telegram.bot_username') ?: null);
+    }
+
+    /** @return array{id: int, username: string, first_name?: string} */
+    public function getMe(): array
+    {
+        return $this->call('getMe', []);
     }
 
     public function sendMessage(string $chatId, string $text): void
@@ -32,19 +55,37 @@ class TelegramBot
             'url' => $url,
             'secret_token' => $secret,
             'allowed_updates' => ['message'],
+            'drop_pending_updates' => true,
         ]);
     }
 
-    private function call(string $method, array $payload): array
+    public function deleteWebhook(): void
+    {
+        $this->call('deleteWebhook', ['drop_pending_updates' => false]);
+    }
+
+    /** @return list<array> */
+    public function getUpdates(int $offset, int $timeout = 0): array
+    {
+        return array_values($this->call('getUpdates', [
+            'offset' => $offset,
+            'timeout' => $timeout,
+            'allowed_updates' => ['message'],
+        ], $timeout + 10));
+    }
+
+    private function token(): ?string
+    {
+        return $this->token ?? (config('services.telegram.bot_token') ?: null);
+    }
+
+    private function call(string $method, array $payload, int $timeout = 15): array
     {
         if (! $this->isConfigured()) {
-            throw new RuntimeException('TELEGRAM_BOT_TOKEN sozlanmagan.');
+            throw new RuntimeException('Telegram bot tokeni sozlanmagan.');
         }
 
-        $response = Http::timeout(15)->post(
-            'https://api.telegram.org/bot'.config('services.telegram.bot_token').'/'.$method,
-            $payload,
-        );
+        $response = Http::timeout($timeout)->post('https://api.telegram.org/bot'.$this->token().'/'.$method, $payload);
 
         if (! $response->successful() || $response->json('ok') !== true) {
             throw new RuntimeException('Telegram API xatosi: '.($response->json('description') ?? $response->status()));

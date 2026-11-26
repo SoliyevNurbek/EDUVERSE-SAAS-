@@ -8,6 +8,7 @@ import type { Member, Payment, Role, TenantSummary } from '@/lib/types'
 import { TenantSelect } from '@/shared/components/TenantSelect'
 import { Badge, Card, Empty, ErrorBox, Field, Input, Loading, PageHeader, Select, Stat, SuccessBox, Textarea } from '@/shared/components/ui'
 import { useTenantPicker } from '@/shared/hooks/useTenantPicker'
+import { IntegrationsTab } from './IntegrationsTab'
 
 interface Overview {
   tenant: TenantSummary
@@ -24,7 +25,7 @@ interface Overview {
 
 export function CenterAdminPage() {
   const { tenants, slug, setSlug } = useTenantPicker('center_admin')
-  const [tab, setTab] = useState<'payments' | 'members' | 'settings'>('payments')
+  const [tab, setTab] = useState<'payments' | 'members' | 'integrations' | 'settings'>('payments')
 
   const overview = useQuery({
     queryKey: ['center', slug, 'overview'],
@@ -58,13 +59,14 @@ export function CenterAdminPage() {
         {([
           ['payments', "To'lovlar"],
           ['members', 'Xodimlar va o\'quvchilar'],
+          ['integrations', 'Integratsiyalar'],
           ['settings', 'Sozlamalar'],
         ] as const).map(([value, label]) => (
           <button
             key={value}
             type="button"
             onClick={() => setTab(value)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === value ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground'}`}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === value ? 'border-gold-strong font-medium text-foreground' : 'border-transparent text-muted-foreground'}`}
           >
             {label}
           </button>
@@ -73,6 +75,7 @@ export function CenterAdminPage() {
 
       {slug && tab === 'payments' && <PaymentsTab slug={slug} />}
       {slug && tab === 'members' && <MembersTab slug={slug} />}
+      {slug && tab === 'integrations' && <IntegrationsTab key={slug} slug={slug} />}
       {slug && tab === 'settings' && overview.data && <SettingsTab key={overview.data.tenant.id} slug={slug} tenant={overview.data.tenant} />}
     </div>
   )

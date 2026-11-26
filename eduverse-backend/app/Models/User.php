@@ -72,9 +72,16 @@ class User extends Authenticatable
         return $this->hasMany(Enrollment::class);
     }
 
+    /** Platforma boti orqali ulangan Telegram hisobi. */
     public function telegramAccount(): HasOne
     {
-        return $this->hasOne(TelegramAccount::class);
+        return $this->hasOne(TelegramAccount::class)->where('bot_key', TelegramAccount::PLATFORM);
+    }
+
+    /** Barcha botlar (platforma + markaz botlari) bo'yicha ulanishlar. */
+    public function telegramAccounts(): HasMany
+    {
+        return $this->hasMany(TelegramAccount::class);
     }
 
     public function activeParents(): BelongsToMany

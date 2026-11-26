@@ -8,7 +8,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TelegramAccount extends Model
 {
-    protected $fillable = ['user_id', 'chat_id', 'username', 'linked_at'];
+    public const PLATFORM = 'platform';
+
+    public static function keyFor(?int $tenantId): string
+    {
+        return $tenantId ? 'tenant:'.$tenantId : self::PLATFORM;
+    }
+
+    protected $fillable = ['user_id', 'bot_key', 'tenant_id', 'chat_id', 'username', 'linked_at'];
 
     protected function casts(): array
     {

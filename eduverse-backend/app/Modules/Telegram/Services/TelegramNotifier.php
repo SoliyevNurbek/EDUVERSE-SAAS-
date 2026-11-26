@@ -4,17 +4,29 @@ namespace App\Modules\Telegram\Services;
 
 use App\Models\User;
 use App\Modules\Telegram\Jobs\SendTelegramMessage;
+use App\Modules\Telegram\Models\TelegramAccount;
 use App\Modules\Telegram\Models\TelegramMessage;
+use App\Modules\Tenancy\Models\Tenant;
 
 /**
- * Foydalanuvchiga Telegram xabarini navbat orqali yuboradi. Bir xil idempotency kaliti
- * bilan xabar ikki marta yuborilmaydi.
+ * Foydalanuvchiga Telegram xabarini navbat orqali yuboradi.
+ * Xabar markazga tegishli bo'lsa va markaz o'z botini ulagan bo'lsa — markaz boti orqali,
+ * aks holda platforma boti orqali. Bir xil idempotency kaliti bilan xabar ikki marta yuborilmaydi.
  */
 class TelegramNotifier
 {
-    public function notify(User $user, string $text, string $idempotencyKey): void
+    public function __construct(private TelegramBots $bots) {}
+
+    public function notify(User $user, string $text, string $idempotencyKey, Tenant|int|null $tenant = null): void
     {
-        $account = $user->telegramAccount;
+        $tenantId = $tenant instanceof Tenant ? $tenant->id : $tenant;
+        $accounts = $user->telegramAccounts()->get()->keyBy('bot_key');
+
+        $account = null;
+        if ($tenantId && $this->bots->activeForTenant($tenantId)) {
+            $account = $accounts->get(TelegramAccount::keyFor($tenantId));
+        }
+        $account ??= $accounts->get(TelegramAccount::PLATFORM);
 
         if (! $account) {
             return;
@@ -22,7 +34,14 @@ class TelegramNotifier
 
         $message = TelegramMessage::firstOrCreate(
             ['idempotency_key' => $idempotencyKey],
-            ['user_id' => $user->id, 'chat_id' => $account->chat_id, 'text' => $text, 'status' => 'queued'],
+            [
+                'user_id' => $user->id,
+                'tenant_id' => $tenantId,
+                'bot_key' => $account->bot_key,
+                'chat_id' => $account->chat_id,
+                'text' => $text,
+                'status' => 'queued',
+            ],
         );
 
         if ($message->wasRecentlyCreated) {

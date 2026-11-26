@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Telegram\Console\PollTelegramUpdates;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -15,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withCommands([
+        PollTelegramUpdates::class,
+    ])
     ->withMiddleware(function (Middleware $middleware): void {
         //
     })

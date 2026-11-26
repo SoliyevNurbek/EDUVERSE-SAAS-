@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class TelegramMessage extends Model
 {
-    protected $fillable = ['user_id', 'chat_id', 'idempotency_key', 'text', 'status', 'error', 'sent_at'];
+    protected $fillable = ['user_id', 'tenant_id', 'bot_key', 'chat_id', 'idempotency_key', 'text', 'status', 'error', 'sent_at'];
 
     protected function casts(): array
     {

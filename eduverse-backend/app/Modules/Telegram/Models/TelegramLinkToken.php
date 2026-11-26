@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class TelegramLinkToken extends Model
 {
-    protected $fillable = ['user_id', 'token_hash', 'expires_at'];
+    protected $fillable = ['user_id', 'tenant_id', 'token_hash', 'expires_at'];
 
     protected function casts(): array
     {
