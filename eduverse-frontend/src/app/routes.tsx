@@ -9,6 +9,7 @@ import { CoursesPage } from '@/features/marketplace/CoursesPage'
 import { HomePage } from '@/features/marketplace/HomePage'
 import { TenantPage } from '@/features/marketplace/TenantPage'
 import { ParentPage } from '@/features/parent/ParentPage'
+import { SchedulePage } from '@/features/schedule/SchedulePage'
 import { PlatformAdminPage } from '@/features/platform-admin/PlatformAdminPage'
 import { CourseEditorPage } from '@/features/studio/CourseEditorPage'
 import { StudioPage } from '@/features/studio/StudioPage'
@@ -32,6 +33,7 @@ export function AppRoutes() {
         <Route path="ota-ona" element={guarded(<ParentPage />)} />
         <Route path="studiya" element={guarded(<StudioPage />)} />
         <Route path="studiya/:tenant/:courseId" element={guarded(<CourseEditorPage />)} />
+        <Route path="jadval" element={guarded(<SchedulePage />)} />
         <Route path="markaz" element={guarded(<CenterAdminPage />)} />
         <Route path="platforma" element={guarded(<PlatformAdminPage />)} />
         <Route path="*" element={<NotFoundPage />} />

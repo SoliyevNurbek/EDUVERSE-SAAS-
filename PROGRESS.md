@@ -29,16 +29,33 @@ Qaror (foydalanuvchi): hozircha to'lov **chek orqali** tekshiriladi; Click/Payme
 - [x] F2 Kurs sahifasi + O'quvchi to'lovlari: chek yuklash; Markaz admin: chekni ko'rish, sozlamada to'lov rekvizitlari
 - [x] F3 lint/build, MySQL'da migrate, smoke test (MySQL bilan), docs, commit
 
+## TUGADI: Davomat va jadval (2026-11-26)
+Qarorlar: guruh = `schedules` (aniq o'quvchilar ro'yxati `schedule_students`); haftalik takrorlanish = weekdays + vaqt;
+darslar `schedule_sessions` ga oldindan yaratiladi; davomat `attendance_records` (session ga bog'liq);
+holatlar present/absent/late/excused; absent/late → ota-onaga Telegram (event+listener);
+darsdan 1 soat oldin eslatma (scheduler buyrug'i, reminded_at bilan idempotent).
+- [x] S1 migratsiya `2026_11_26_000003` (schedules, schedule_students, schedule_sessions, attendance_records)
+- [x] S2 modellar + SessionGenerator servisi
+- [x] S3 Staff API: guruh CRUD, ro'yxat, darslar, davomat belgilash, hisobot
+- [x] S4 O'quvchi/ota-ona API: jadval + davomat
+- [x] S5 Event/listener (Telegram ogohlantirish) + eslatma buyrug'i
+- [x] S6 Testlar (shu jumladan tenantlararo)
+- [x] F1 Studio: Jadval sahifasi (guruhlar, ro'yxat, davomat belgilash, hisobot)
+- [x] F2 O'quvchi va ota-ona sahifalarida jadval + davomat
+- [x] F3 lint/build, MySQL migrate, smoke, docs, commit
+
 ## Keyingi qadamlar (navbat bo'yicha)
 1. [x] OpenServer yoqildi, MySQL ulandi (migratsiyalar bor)
 2. [ ] Frontend: smoke test'ni avtomatlashtirish
 3. [~] Click / Payme — kod tayyor va testlangan, O'CHIQ. Ulash uchun: shartnoma → .env kalitlar → *_ENABLED=true → kabinetda webhook URL → sandbox test (docs/PAYMENT_ARCHITECTURE.md §11)
 4. [ ] WebAuthn / passkey
-5. [ ] Attendance, Scheduling, Assessment (test/uy vazifa)
+5. [x] Attendance, Scheduling (ADR-015)  |  [ ] Assessment (test/uy vazifa)
 6. [ ] Telegram eslatmalar (queue + retry), haftalik hisobot
 7. [ ] Private video (HLS) — keyinroq
 8. [ ] Production deploy (Ubuntu + Nginx) qo'llanmasi bo'yicha
 
 ## Eslatmalar
+- Lokalda eslatmalar/jadval uzaytirish uchun: `php artisan schedule:work` (alohida oynada). Production: cron `schedule:run`.
+- Demo: MySQL'da "Matematika 1-guruh" (Bilim markazi, Aziz Karimov, o'quvchi Jasur) yaratilgan.
 - OTP limit: 1 IP dan daqiqasiga 3 ta so'rov (ataylab, xavfsizlik uchun).
 - Smoke test skripti va vaqtinchalik SQLite: scratchpad'da (doimiy emas).

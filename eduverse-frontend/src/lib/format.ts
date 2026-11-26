@@ -67,3 +67,37 @@ export function formatDuration(seconds: number | null): string | null {
   const m = Math.round(seconds / 60)
   return `${m} daqiqa`
 }
+
+export const weekdayShort = ['', 'Du', 'Se', 'Chor', 'Pay', 'Ju', 'Sha', 'Yak']
+export const weekdayLong = ['', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba']
+
+export const attendanceLabels: Record<string, string> = {
+  present: 'Keldi',
+  late: 'Kechikdi',
+  absent: 'Kelmadi',
+  excused: 'Sababli',
+}
+
+export const attendanceTones: Record<string, 'success' | 'warning' | 'danger' | 'info'> = {
+  present: 'success',
+  late: 'warning',
+  absent: 'danger',
+  excused: 'info',
+}
+
+export function formatTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+
+/** "Chorshanba, 2-dekabr" */
+export function formatDay(iso: string): string {
+  const d = new Date(iso)
+  const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']
+  return `${weekdayLong[((d.getDay() + 6) % 7) + 1]}, ${d.getDate()}-${months[d.getMonth()]}`
+}
+
+/** Mahalliy sana "YYYY-MM-DD" (input type=date uchun). */
+export function localDate(d: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}

@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Scheduling\Services\LessonReminders;
+use App\Modules\Scheduling\Services\SessionGenerator;
 use App\Modules\Telegram\Services\TelegramBot;
 use Illuminate\Support\Facades\Artisan;
 
@@ -24,3 +26,20 @@ Artisan::command('telegram:webhook {url? : Ommaviy HTTPS manzil, masalan https:/
 
     return 0;
 })->purpose('Telegram bot webhookini o\'rnatish');
+
+Artisan::command('eduverse:lesson-reminders', function (LessonReminders $reminders) {
+    $this->info('Yuborilgan eslatmalar: '.$reminders->send());
+})->purpose('Yaqinlashayotgan darslar haqida Telegram eslatma yuborish');
+
+Artisan::command('eduverse:schedules-extend', function (SessionGenerator $generator) {
+    $count = 0;
+    App\Modules\Scheduling\Models\Schedule::where('status', 'active')->each(function ($schedule) use ($generator, &$count) {
+        $generator->sync($schedule);
+        $count++;
+    });
+    $this->info("Yangilangan guruhlar: {$count}");
+})->purpose('Faol guruhlar uchun kelgusi darslarni yaratish');
+
+// Production'da cron: * * * * * php artisan schedule:run
+Schedule::command('eduverse:lesson-reminders')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('eduverse:schedules-extend')->dailyAt('01:00')->withoutOverlapping();

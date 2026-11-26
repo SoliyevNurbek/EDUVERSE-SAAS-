@@ -8,6 +8,8 @@ use App\Modules\Parents\Http\ParentController;
 use App\Modules\Payments\Http\PaymentController;
 use App\Modules\Payments\Http\Webhooks\ClickWebhookController;
 use App\Modules\Payments\Http\Webhooks\PaymeWebhookController;
+use App\Modules\Scheduling\Http\ScheduleController;
+use App\Modules\Scheduling\Http\TimetableController;
 use App\Modules\Telegram\Http\TelegramController;
 use App\Modules\Tenancy\Http\PlatformController;
 use App\Modules\Tenancy\Http\TenantAdminController;
@@ -52,6 +54,10 @@ Route::prefix('v1')->group(function () {
         Route::post('courses/{course}/enroll', [LearningController::class, 'enroll']);
         Route::get('student/courses', [LearningController::class, 'myCourses']);
         Route::get('student/payments', [PaymentController::class, 'mine']);
+        Route::get('student/timetable', [TimetableController::class, 'myTimetable']);
+        Route::get('student/attendance', [TimetableController::class, 'myAttendance']);
+        Route::get('parent/children/{link}/timetable', [TimetableController::class, 'childTimetable']);
+        Route::get('parent/children/{link}/attendance', [TimetableController::class, 'childAttendance']);
         Route::post('payments/{payment}/receipt', [PaymentController::class, 'uploadReceipt'])->middleware('throttle:20,1');
         Route::get('payments/{payment}/receipt', [PaymentController::class, 'receipt']);
         Route::post('payments/{payment}/checkout', [PaymentController::class, 'checkout'])->middleware('throttle:20,1');
@@ -86,6 +92,21 @@ Route::prefix('v1')->group(function () {
             Route::post('studio/sections/{section}/lessons', [StudioController::class, 'storeLesson']);
             Route::patch('studio/lessons/{lesson}', [StudioController::class, 'updateLesson']);
             Route::delete('studio/lessons/{lesson}', [StudioController::class, 'destroyLesson']);
+
+            // Jadval va davomat (markaz admini + o'qituvchi)
+            Route::get('schedules', [ScheduleController::class, 'index']);
+            Route::post('schedules', [ScheduleController::class, 'store']);
+            Route::get('schedules/{schedule}', [ScheduleController::class, 'show']);
+            Route::patch('schedules/{schedule}', [ScheduleController::class, 'update']);
+            Route::delete('schedules/{schedule}', [ScheduleController::class, 'destroy']);
+            Route::post('schedules/{schedule}/students', [ScheduleController::class, 'addStudents']);
+            Route::delete('schedules/{schedule}/students/{user}', [ScheduleController::class, 'removeStudent']);
+            Route::get('schedules/{schedule}/sessions', [ScheduleController::class, 'sessions']);
+            Route::post('schedules/{schedule}/sessions', [ScheduleController::class, 'storeSession']);
+            Route::get('schedules/{schedule}/attendance-report', [ScheduleController::class, 'report']);
+            Route::patch('sessions/{session}', [ScheduleController::class, 'updateSession']);
+            Route::get('sessions/{session}/attendance', [ScheduleController::class, 'sessionAttendance']);
+            Route::put('sessions/{session}/attendance', [ScheduleController::class, 'markAttendance']);
 
             Route::get('admin/overview', [TenantAdminController::class, 'overview']);
             Route::patch('admin/settings', [TenantAdminController::class, 'updateSettings']);

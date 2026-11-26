@@ -68,3 +68,12 @@ No application code, migrations, database changes, or production configuration w
 - `PaymentSettlement` service is the only path to "paid" (idempotent, emits `PaymentSucceeded`).
 - Provider abstraction with Click (SHOP API) and Payme (Merchant API) adapters and webhooks, disabled until merchant keys exist.
 - New migration `2026_11_26_000002` (additive only). Tests: 37/37 (17 new).
+
+## 2026-11-26 — Scheduling and attendance
+
+- Groups (schedules) with rosters, weekly rules, generated sessions, extra/rescheduled/cancelled sessions (ADR-015).
+- Attendance marking (present/late/absent/excused) with notes, opening 30 minutes before the lesson; per-group report matrix and attendance rate.
+- Student and parent timetable (2-week view) and attendance summary.
+- Telegram: absent/late alerts to parents, cancellation notices, lesson reminders 60 minutes ahead — all via events and the queue.
+- Commands `eduverse:lesson-reminders` (every 5 min) and `eduverse:schedules-extend` (daily), registered with the Laravel scheduler.
+- Migration `2026_11_26_000003` (additive). Tests: 44/44 (7 new).

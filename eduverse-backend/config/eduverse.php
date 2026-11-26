@@ -24,6 +24,15 @@ return [
         'oembed_enabled' => (bool) env('YOUTUBE_OEMBED_ENABLED', true),
     ],
 
+    'scheduling' => [
+        // Darslar necha hafta oldinga yaratiladi (har kuni `eduverse:schedules-extend` uzaytiradi).
+        'horizon_weeks' => (int) env('SCHEDULE_HORIZON_WEEKS', 8),
+        // Telegram eslatma dars boshlanishidan necha daqiqa oldin yuboriladi.
+        'reminder_minutes_before' => (int) env('LESSON_REMINDER_MINUTES', 60),
+        // Davomatni dars boshlanishidan necha daqiqa oldin belgilash mumkin.
+        'attendance_opens_minutes_before' => (int) env('ATTENDANCE_OPENS_MINUTES', 30),
+    ],
+
     'payments' => [
         // Hozircha to'lov CHEK orqali tekshiriladi: o'quvchi chekni yuklaydi, markaz admini tasdiqlaydi.
         // Click/Payme kodi tayyor, lekin shartnoma va kalitlar olingach yoqiladi.

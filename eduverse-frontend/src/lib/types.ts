@@ -166,3 +166,75 @@ export interface ApiEnvelope<T> {
   message?: string
   meta?: { next_cursor: string | null; has_more: boolean }
 }
+
+export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused'
+
+export interface AttendanceMark {
+  status: AttendanceStatus
+  note: string | null
+  marked_at: string | null
+}
+
+export interface ScheduleSession {
+  id: string
+  starts_at: string
+  ends_at: string
+  location: string | null
+  topic: string | null
+  status: 'scheduled' | 'cancelled'
+  is_manual: boolean
+  attendance_taken_at: string | null
+  attendance_count?: number
+  my_attendance?: AttendanceMark | null
+  schedule?: {
+    id: string
+    title: string
+    tenant: TenantSummary | null
+    teacher: UserSummary | null
+    course: { id: string; title: string } | null
+  }
+}
+
+export interface Schedule {
+  id: string
+  title: string
+  location: string | null
+  timezone: string
+  weekdays: number[]
+  start_time: string
+  end_time: string
+  starts_on: string
+  ends_on: string | null
+  status: 'active' | 'archived'
+  course: { id: string; title: string } | null
+  teacher: UserSummary | null
+  students_count: number | null
+  next_session?: ScheduleSession | null
+}
+
+export interface ScheduleDetail extends Schedule {
+  students: UserSummary[]
+  upcoming_sessions: ScheduleSession[]
+}
+
+export interface AttendanceStats {
+  present: number
+  late: number
+  absent: number
+  excused: number
+  total: number
+  attendance_rate: number | null
+}
+
+export interface SessionAttendance {
+  session: ScheduleSession
+  schedule: Schedule
+  students: (UserSummary & { attendance: AttendanceMark | null })[]
+}
+
+export interface AttendanceReport {
+  sessions: ScheduleSession[]
+  students: (UserSummary & { marks: Record<string, AttendanceStatus>; stats: AttendanceStats })[]
+}
+
+export type AttendanceSummary = { schedule: { id: string; title: string; tenant: string | null } } & AttendanceStats

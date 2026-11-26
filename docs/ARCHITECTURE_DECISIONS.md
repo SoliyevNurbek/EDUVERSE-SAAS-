@@ -228,3 +228,19 @@
 **Context:** WebAuthn relying-party IDs and browser cookies are bound by origin/domain rules; unrelated custom domains do not automatically share passkeys or first-party session cookies.
 
 **Decision:** Pending business and security review. Options include a central EDUVERSE authentication origin with redirects, per-domain re-authentication, or a more constrained custom-domain scope. Do not promise seamless SSO across unrelated domains until this is decided and tested.
+
+## ADR-015: Scheduling Model — Explicit Group Rosters and Materialized Weekly Sessions
+
+**Status:** Accepted (2026-11-26)
+
+**Context:** `DATABASE_DESIGN.md` left open whether schedules need rosters and how recurrence is stored. Offline centers split one course into several groups with different times.
+
+**Decision:**
+- A schedule is a *group* with an explicit roster (`schedule_students`), optionally linked to a course ("add all enrolled students" is a shortcut, not the source of truth).
+- Recurrence is weekly only: `weekdays` (ISO 1–7) + `start_time`/`end_time` + `starts_on`/`ends_on` in the group's timezone (default `Asia/Tashkent`). No RRULE.
+- Sessions are materialized `SCHEDULE_HORIZON_WEEKS` (8) ahead, stored in UTC; `eduverse:schedules-extend` runs daily. Regeneration never touches past sessions, manual/rescheduled/cancelled sessions, or sessions with attendance.
+- Attendance records reference `schedule_sessions` directly (no separate `attendance_sessions` table); `schedule_sessions.attendance_taken_at/by` records who took it.
+- Statuses: present, late, absent, excused. Attendance rate = (present + late) / (present + late + absent); excused is excluded.
+- Notifications are event-driven (`AttendanceMarked`, `SessionCancelled`) → `SchedulingNotifications` listener → idempotent queued Telegram. Absent/late alerts go to linked parents; reminders go to students and parents `LESSON_REMINDER_MINUTES` before start (`eduverse:lesson-reminders`, every 5 min, `reminded_at` guard).
+
+**Consequences:** Simple to reason about and test; holiday calendars, biweekly patterns and room-conflict checks are not supported yet and can be added later as exceptions on top of materialized sessions.

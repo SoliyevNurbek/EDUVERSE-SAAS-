@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Building2,
+  CalendarDays,
   GraduationCap,
   Home,
   LayoutDashboard,
@@ -35,6 +36,8 @@ export function AppShell() {
     items.push({ label: 'Ota-ona portali', to: '/ota-ona', icon: UsersRound })
     if (tenantsWithRole('teacher', 'center_admin').length > 0)
       items.push({ label: "O'qituvchi studiyasi", to: '/studiya', icon: GraduationCap })
+    if (tenantsWithRole('teacher', 'center_admin').length > 0)
+      items.push({ label: 'Jadval va davomat', to: '/jadval', icon: CalendarDays })
     if (tenantsWithRole('center_admin').length > 0)
       items.push({ label: 'Markaz boshqaruvi', to: '/markaz', icon: Building2 })
     if (user.is_platform_admin) items.push({ label: 'Platforma', to: '/platforma', icon: Workflow })
