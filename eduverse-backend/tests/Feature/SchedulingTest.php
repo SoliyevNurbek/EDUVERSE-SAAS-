@@ -118,7 +118,7 @@ class SchedulingTest extends EduverseTestCase
         [$student, $parent] = $this->studentWithParent();
         $schedule = $this->createSchedule();
 
-        $this->postJson("/api/v1/t/markaz/schedules/{$schedule['id']}/students", ['phone' => $student->phone])
+        $this->postJson("/api/v1/t/markaz/schedules/{$schedule['id']}/students", ['email' => $student->email])
             ->assertOk()->assertJsonCount(1, 'data.students');
         $this->assertTrue($student->hasTenantRole($this->center, User::ROLE_STUDENT));
 

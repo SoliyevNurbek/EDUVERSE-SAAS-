@@ -82,18 +82,12 @@ class TenantAdminController extends Controller
         TenantAccess::requireAdmin($request->user(), $tenant);
 
         $data = $request->validate([
-            'phone' => ['required', 'string', 'max:20'],
+            'email' => ['required', 'email:rfc', 'max:190'],
             'name' => ['nullable', 'string', 'min:2', 'max:120'],
             'role' => ['required', Rule::in(self::MANAGEABLE_ROLES)],
         ]);
 
-        $phone = User::normalizePhone($data['phone']);
-
-        if (! preg_match('/^\+998\d{9}$/', $phone)) {
-            throw ValidationException::withMessages(['phone' => 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak.']);
-        }
-
-        $user = User::firstOrCreate(['phone' => $phone], ['name' => $data['name'] ?? 'Foydalanuvchi']);
+        $user = User::findOrInvite($data['email'], $data['name'] ?? null);
 
         if (! $user->hasTenantRole($tenant, $data['role'])) {
             $tenant->members()->attach($user->id, ['role' => $data['role']]);

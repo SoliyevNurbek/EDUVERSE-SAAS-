@@ -3,6 +3,15 @@
 return [
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
+    'auth' => [
+        // Telefon/SMS orqali kirish (eski usul). Asosiy usul — email+parol va Google.
+        'phone_otp_enabled' => (bool) env('AUTH_PHONE_OTP', false),
+        'code_ttl_minutes' => (int) env('AUTH_CODE_TTL_MINUTES', 15),
+        'max_attempts' => (int) env('AUTH_CODE_MAX_ATTEMPTS', 5),
+        // Kodni API javobida ko'rsatish — FAQAT lokal ishlab chiqish uchun (MAIL_MAILER=log).
+        'expose_codes' => (bool) env('AUTH_EXPOSE_CODES', env('OTP_EXPOSE_CODE', false)) && env('APP_ENV') !== 'production',
+    ],
+
     'otp' => [
         'ttl_minutes' => (int) env('OTP_TTL_MINUTES', 5),
         'max_attempts' => (int) env('OTP_MAX_ATTEMPTS', 5),

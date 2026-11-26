@@ -30,7 +30,7 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'phone', 'email', 'locale', 'timezone'];
 
-    protected $hidden = ['id', 'password', 'remember_token'];
+    protected $hidden = ['id', 'password', 'remember_token', 'google_id'];
 
     public function uniqueIds(): array
     {
@@ -81,6 +81,20 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(self::class, 'parent_child_links', 'child_user_id', 'parent_user_id')
             ->wherePivot('status', ParentChildLink::STATUS_ACTIVE);
+    }
+
+    public static function normalizeEmail(string $email): string
+    {
+        return mb_strtolower(trim($email));
+    }
+
+    /**
+     * Email bo'yicha foydalanuvchini topadi yoki taklif qilingan (parolsiz, tasdiqlanmagan) hisob yaratadi.
+     * Taklif qilingan odam keyin shu email bilan ro'yxatdan o'tsa yoki Google bilan kirsa, hisob unga o'tadi.
+     */
+    public static function findOrInvite(string $email, ?string $name = null): self
+    {
+        return self::firstOrCreate(['email' => self::normalizeEmail($email)], ['name' => $name ?: 'Foydalanuvchi']);
     }
 
     public static function normalizePhone(string $phone): string

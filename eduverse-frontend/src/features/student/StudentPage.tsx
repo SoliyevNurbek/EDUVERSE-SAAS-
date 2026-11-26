@@ -54,7 +54,7 @@ export function StudentPage() {
           {pendingRequests.map((r) => (
             <div key={r.id} className="flex flex-wrap items-center gap-3 text-sm">
               <span className="flex-1">
-                <strong>{r.parent.name}</strong> ({r.parent.phone}) sizni farzandi sifatida bog'lamoqchi —{' '}
+                <strong>{r.parent.name}</strong> ({r.parent.email ?? r.parent.phone}) sizni farzandi sifatida bog'lamoqchi —{' '}
                 {relationshipLabels[r.relationship] ?? r.relationship}. Tasdiqlasangiz, u sizning kurs natijalaringizni ko'radi.
               </span>
               <Button size="sm" onClick={() => respond.mutate({ id: r.id, decision: 'accept' })}>Tasdiqlash</Button>
@@ -102,7 +102,7 @@ export function StudentPage() {
 
         <Card className="grid gap-3">
           <h2 className="font-semibold">Profil</h2>
-          <p className="text-sm text-muted-foreground">Telefon: {user?.phone}</p>
+          <p className="text-sm text-muted-foreground">Email: {user?.email}</p>
           <form
             className="flex gap-2"
             onSubmit={(e) => {

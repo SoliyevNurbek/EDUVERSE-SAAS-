@@ -121,7 +121,7 @@ export function CourseEditorPage() {
               <div key={s.id} className="grid gap-1 border-t border-border pt-2 text-sm">
                 <div className="flex justify-between">
                   <span>{s.student.name}</span>
-                  <span className="text-xs text-muted-foreground">{s.student.phone}</span>
+                  <span className="text-xs text-muted-foreground">{s.student.email ?? s.student.phone}</span>
                 </div>
                 {s.status === 'active' ? <Progress value={s.progress_percent} /> : <Badge tone="warning">To'lov kutilmoqda</Badge>}
                 <span className="text-xs text-muted-foreground">Yozilgan: {formatDate(s.enrolled_at)}</span>

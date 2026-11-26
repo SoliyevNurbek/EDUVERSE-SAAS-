@@ -22,12 +22,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(YouTubeService $youtube): void
     {
-        $admin = $this->user('+998900000001', 'Platforma administratori', platformAdmin: true);
-        $centerAdmin = $this->user('+998900000002', 'Dilnoza Rahimova');
-        $teacher = $this->user('+998900000003', 'Aziz Karimov');
-        $student = $this->user('+998900000004', 'Jasur Toshmatov');
-        $parent = $this->user('+998900000005', 'Nodira Toshmatova');
-        $indieTeacher = $this->user('+998900000006', 'Sardor Aliyev');
+        $admin = $this->user('+998900000001', 'admin@eduverse.uz', 'Platforma administratori', platformAdmin: true);
+        $centerAdmin = $this->user('+998900000002', 'dilnoza@bilim.uz', 'Dilnoza Rahimova');
+        $teacher = $this->user('+998900000003', 'aziz@bilim.uz', 'Aziz Karimov');
+        $student = $this->user('+998900000004', 'jasur@eduverse.uz', 'Jasur Toshmatov');
+        $parent = $this->user('+998900000005', 'nodira@eduverse.uz', 'Nodira Toshmatova');
+        $indieTeacher = $this->user('+998900000006', 'sardor@eduverse.uz', 'Sardor Aliyev');
 
         $categories = collect([
             ['name' => 'Matematika', 'slug' => 'matematika', 'icon' => 'calculator'],
@@ -129,14 +129,20 @@ class DatabaseSeeder extends Seeder
             ['relationship' => 'ona', 'status' => ParentChildLink::STATUS_ACTIVE],
         )->forceFill(['confirmed_at' => now()])->save();
 
-        $this->command?->info('Namuna ma\'lumotlar yuklandi. Kirish raqamlari: +998900000001 … +998900000006');
+        $this->command?->info('Namuna ma\'lumotlar yuklandi. Kirish: admin@eduverse.uz, dilnoza@bilim.uz, aziz@bilim.uz, jasur@eduverse.uz, nodira@eduverse.uz, sardor@eduverse.uz — parol: '.self::DEMO_PASSWORD);
         unset($admin, $python);
     }
 
-    private function user(string $phone, string $name, bool $platformAdmin = false): User
+    /** Demo parol barcha namuna hisoblar uchun: DEMO_PASSWORD. Faqat lokal/sinov muhiti uchun! */
+    public const DEMO_PASSWORD = 'Demo12345';
+
+    private function user(string $phone, string $email, string $name, bool $platformAdmin = false): User
     {
-        $user = User::firstOrNew(['phone' => $phone]);
+        $user = User::where('phone', $phone)->orWhere('email', $email)->first() ?? new User(['phone' => $phone]);
         $user->name = $name;
+        $user->email = $email;
+        $user->email_verified_at ??= now();
+        $user->password ??= self::DEMO_PASSWORD;
         $user->phone_verified_at ??= now();
         $user->is_platform_admin = $platformAdmin;
         $user->save();

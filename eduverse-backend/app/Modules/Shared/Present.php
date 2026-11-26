@@ -16,12 +16,15 @@ use App\Modules\Tenancy\Models\Tenant;
  */
 class Present
 {
-    public static function user(User $user, bool $withPhone = false): array
+    /** $withContact — email va telefon faqat egasi yoki markaz xodimlariga ko'rsatiladi. */
+    public static function user(User $user, bool $withContact = false): array
     {
         return array_filter([
             'id' => $user->uuid,
             'name' => $user->name,
-            'phone' => $withPhone ? $user->phone : null,
+            'email' => $withContact ? $user->email : null,
+            'phone' => $withContact ? $user->phone : null,
+            'avatar_url' => $user->avatar_url,
         ], fn ($v) => $v !== null);
     }
 

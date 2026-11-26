@@ -17,7 +17,7 @@ interface ChildProgress {
 
 export function ParentPage() {
   const queryClient = useQueryClient()
-  const [phone, setPhone] = useState('+998')
+  const [email, setEmail] = useState('')
   const [relationship, setRelationship] = useState('ona')
   const [selected, setSelected] = useState<string | null>(null)
 
@@ -33,9 +33,9 @@ export function ParentPage() {
   })
 
   const link = useMutation({
-    mutationFn: () => api('/parent/children/link-requests', { method: 'POST', body: { phone, relationship } }),
+    mutationFn: () => api('/parent/children/link-requests', { method: 'POST', body: { email, relationship } }),
     onSuccess: () => {
-      setPhone('+998')
+      setEmail('')
       queryClient.invalidateQueries({ queryKey: ['parent', 'children'] })
     },
   })
@@ -58,8 +58,8 @@ export function ParentPage() {
               link.mutate()
             }}
           >
-            <Field label="Farzandingizning telefon raqami" hint="Farzandingiz EDUVERSE'da shu raqam bilan ro'yxatdan o'tgan bo'lishi kerak.">
-              <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+            <Field label="Farzandingizning emaili" hint="Farzandingiz EDUVERSE'da shu email bilan ro'yxatdan o'tgan bo'lishi kerak.">
+              <Input type="email" placeholder="farzand@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </Field>
             <Field label="Kim bo'lasiz?">
               <Select value={relationship} onChange={(e) => setRelationship(e.target.value)}>

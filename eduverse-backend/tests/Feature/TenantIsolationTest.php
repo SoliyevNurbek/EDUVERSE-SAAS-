@@ -67,10 +67,10 @@ class TenantIsolationTest extends EduverseTestCase
             'name' => 'Yangi markaz',
             'slug' => 'yangi-markaz',
             'type' => 'center',
-            'owner_phone' => '+998935554433',
+            'owner_email' => 'ega@markaz.uz',
         ])->assertCreated();
 
-        $owner = User::where('phone', '+998935554433')->firstOrFail();
+        $owner = User::where('email', 'ega@markaz.uz')->firstOrFail();
         $this->actingAs($owner)->getJson('/api/v1/t/yangi-markaz/admin/overview')->assertOk();
 
         $this->actingAs(User::factory()->create())->getJson('/api/v1/platform/tenants')->assertForbidden();

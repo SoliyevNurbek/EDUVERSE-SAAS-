@@ -7,6 +7,14 @@ return [
     'decimal' => ':Attribute :decimal xonali kasr son bo\'lishi kerak.',
     'digits' => ':Attribute :digits ta raqamdan iborat bo\'lishi kerak.',
     'email' => ':Attribute to\'g\'ri elektron pochta bo\'lishi kerak.',
+    'confirmed' => ':Attribute tasdig\'i mos kelmadi.',
+    'password' => [
+        'letters' => 'Parolda kamida bitta harf bo\'lishi kerak.',
+        'numbers' => 'Parolda kamida bitta raqam bo\'lishi kerak.',
+        'mixed' => 'Parolda katta va kichik harflar bo\'lishi kerak.',
+        'symbols' => 'Parolda kamida bitta belgi bo\'lishi kerak.',
+        'uncompromised' => 'Bu parol ma\'lumotlar sizib chiqishida uchragan. Boshqa parol tanlang.',
+    ],
     'exists' => 'Tanlangan :attribute topilmadi.',
     'in' => 'Tanlangan :attribute noto\'g\'ri.',
     'integer' => ':Attribute butun son bo\'lishi kerak.',
@@ -35,6 +43,10 @@ return [
 
     'attributes' => [
         'receipt' => 'To\'lov cheki',
+        'email' => 'email',
+        'owner_email' => 'egasining emaili',
+        'password' => 'parol',
+        'credential' => 'Google tasdig\'i',
         'payment_instructions' => 'to\'lov rekvizitlari',
         'provider' => 'to\'lov usuli',
         'phone' => 'telefon raqami',

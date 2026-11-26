@@ -448,7 +448,7 @@ function SessionsTab({ slug, schedule, onAttendance }: { slug: string; schedule:
 
 function StudentsTab({ slug, schedule }: { slug: string; schedule: ScheduleDetail }) {
   const queryClient = useQueryClient()
-  const [form, setForm] = useState({ phone: '+998', name: '' })
+  const [form, setForm] = useState({ email: '', name: '' })
 
   const done = () => {
     queryClient.invalidateQueries({ queryKey: ['schedule', slug, schedule.id] })
@@ -458,7 +458,7 @@ function StudentsTab({ slug, schedule }: { slug: string; schedule: ScheduleDetai
   const add = useMutation({
     mutationFn: (body: Record<string, unknown>) => api(`/t/${slug}/schedules/${schedule.id}/students`, { method: 'POST', body }),
     onSuccess: () => {
-      setForm({ phone: '+998', name: '' })
+      setForm({ email: '', name: '' })
       done()
     },
   })
@@ -474,10 +474,10 @@ function StudentsTab({ slug, schedule }: { slug: string; schedule: ScheduleDetai
           className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
           onSubmit={(e) => {
             e.preventDefault()
-            add.mutate({ phone: form.phone, name: form.name || null })
+            add.mutate({ email: form.email, name: form.name || null })
           }}
         >
-          <Field label="Telefon raqami"><Input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="tel" /></Field>
+          <Field label="O'quvchi emaili"><Input required type="email" placeholder="oquvchi@gmail.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
           <Field label="Ism (yangi o'quvchi uchun)"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
           <Button type="submit" disabled={add.isPending}>Qo'shish</Button>
         </form>
@@ -498,7 +498,7 @@ function StudentsTab({ slug, schedule }: { slug: string; schedule: ScheduleDetai
             <div key={u.id} className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5 last:border-0">
               <div>
                 <p className="font-medium">{u.name}</p>
-                <p className="text-xs text-muted-foreground">{u.phone}</p>
+                <p className="text-xs text-muted-foreground">{u.email ?? u.phone}</p>
               </div>
               <Button
                 size="sm"
@@ -582,7 +582,7 @@ function AttendancePanel({ slug, sessionId, onClose }: { slug: string; sessionId
               <div key={u.id} className="grid gap-2 border-b border-border px-4 py-3 last:border-0 sm:grid-cols-[1fr_auto] sm:items-center">
                 <div>
                   <p className="font-medium">{u.name}</p>
-                  <p className="text-xs text-muted-foreground">{u.phone}</p>
+                  <p className="text-xs text-muted-foreground">{u.email ?? u.phone}</p>
                 </div>
                 <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`${u.name} davomati`}>
                   {STATUSES.map((st) => (

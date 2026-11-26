@@ -13,7 +13,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Platforma administratori: barcha o'quv markazlari va umumiy statistika.
@@ -60,18 +59,12 @@ class PlatformController extends Controller
             'slug' => ['required', 'string', 'min:3', 'max:60', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('tenants', 'slug')],
             'type' => ['required', Rule::in(Tenant::TYPES)],
             'city' => ['nullable', 'string', 'max:100'],
-            'owner_phone' => ['required', 'string', 'max:20'],
+            'owner_email' => ['required', 'email:rfc', 'max:190'],
             'owner_name' => ['nullable', 'string', 'min:2', 'max:120'],
         ]);
 
-        $phone = User::normalizePhone($data['owner_phone']);
-
-        if (! preg_match('/^\+998\d{9}$/', $phone)) {
-            throw ValidationException::withMessages(['owner_phone' => 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak.']);
-        }
-
-        $tenant = DB::transaction(function () use ($data, $phone) {
-            $owner = User::firstOrCreate(['phone' => $phone], ['name' => $data['owner_name'] ?? 'Markaz egasi']);
+        $tenant = DB::transaction(function () use ($data) {
+            $owner = User::findOrInvite($data['owner_email'], $data['owner_name'] ?? 'Markaz egasi');
 
             $tenant = Tenant::create([
                 'name' => $data['name'],

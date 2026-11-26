@@ -29,21 +29,26 @@ export function HomePage() {
             <span className="status-dot" aria-hidden="true" />
             O'ZBEKISTON TA'LIM PLATFORMASI
           </span>
-          <h2>Bilim olishning yangi, qulay yo'li.</h2>
+          <h2>Bilim olishning <em>nafis</em> va qulay yo'li.</h2>
           <p>
             EDUVERSE o'quv markazlari, mustaqil o'qituvchilar, o'quvchilar va ota-onalarni bitta
             platformada birlashtiradi. Video darslarni ko'ring, natijangizni kuzating, ota-onangiz esa
             Telegram orqali xabardor bo'lsin.
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Button asChild size="lg">
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button asChild size="lg" className="btn-gold">
               <Link to="/kurslar">
                 Kurslarni ko'rish <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link to="/kirish">Ro'yxatdan o'tish</Link>
+            <Button asChild size="lg" variant="outline" className="btn-ghost-light">
+              <Link to="/kirish?rejim=royxat">Ro'yxatdan o'tish</Link>
             </Button>
+          </div>
+          <div className="hero-stats">
+            <div><strong>{tenants.data?.length ?? '—'}</strong><span>o'quv markazi</span></div>
+            <div><strong>{categories.data?.reduce((n, c) => n + (c.courses_count ?? 0), 0) ?? '—'}</strong><span>kurs</span></div>
+            <div><strong>24/7</strong><span>video darslar</span></div>
           </div>
         </div>
         <div className="foundation-mark" aria-hidden="true">E</div>
@@ -56,7 +61,7 @@ export function HomePage() {
           { icon: ShieldCheck, title: 'Ota-ona nazorati', text: "Ota-ona farzandi roziligi bilan bog'lanadi va natijalarni ko'radi." },
         ].map(({ icon: Icon, title, text }) => (
           <article className="stack-card" key={title}>
-            <span className="workspace-icon"><Icon aria-hidden="true" size={20} /></span>
+            <span className="workspace-icon"><Icon aria-hidden="true" size={20} strokeWidth={1.6} /></span>
             <h3>{title}</h3>
             <p>{text}</p>
           </article>
@@ -76,7 +81,7 @@ export function HomePage() {
             <Link
               key={c.id}
               to={`/kurslar?kategoriya=${c.slug}`}
-              className="rounded-full border border-border bg-card px-4 py-2 text-sm text-foreground no-underline hover:border-ring"
+              className="chip-link"
             >
               {c.name} <span className="text-muted-foreground">· {c.courses_count ?? 0}</span>
             </Link>
@@ -90,7 +95,7 @@ export function HomePage() {
             <p className="eyebrow">YANGI KURSLAR</p>
             <h2>So'nggi qo'shilgan kurslar</h2>
           </div>
-          <Link className="text-sm" to="/kurslar">Barchasi →</Link>
+          <Link className="auth-link text-sm" to="/kurslar">Barchasi →</Link>
         </div>
         {courses.isLoading && <Loading />}
         {courses.error && <ErrorBox error={courses.error} />}
@@ -109,11 +114,11 @@ export function HomePage() {
         <div className="workspace-grid">
           {tenants.data?.map((t) => (
             <Link key={t.id} to={`/markazlar/${t.slug}`} className="no-underline">
-              <Card className="h-full transition hover:shadow-md">
+              <Card className="h-full transition duration-300 hover:-translate-y-1 hover:border-gold/50 hover:shadow-[var(--shadow-lift)]">
                 <div className="flex items-center gap-3">
                   <span className="workspace-icon"><Building2 aria-hidden="true" size={18} /></span>
                   <div>
-                    <p className="font-semibold text-foreground">{t.name}</p>
+                    <p className="font-display text-lg text-foreground">{t.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {t.type === 'center' ? "O'quv markazi" : "Mustaqil o'qituvchi"}
                       {t.city ? ` · ${t.city}` : ''} · {t.courses_count ?? 0} kurs

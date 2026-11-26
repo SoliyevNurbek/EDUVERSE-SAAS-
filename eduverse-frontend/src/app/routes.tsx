@@ -22,12 +22,12 @@ const guarded = (element: ReactNode) => <RequireAuth>{element}</RequireAuth>
 export function AppRoutes() {
   return (
     <Routes>
+      <Route path="kirish" element={<LoginPage />} />
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
         <Route path="kurslar" element={<CoursesPage />} />
         <Route path="kurslar/:courseId" element={<CourseDetailPage />} />
         <Route path="markazlar/:slug" element={<TenantPage />} />
-        <Route path="kirish" element={<LoginPage />} />
         <Route path="darslar/:lessonId" element={guarded(<LessonPage />)} />
         <Route path="kabinet" element={guarded(<StudentPage />)} />
         <Route path="ota-ona" element={guarded(<ParentPage />)} />

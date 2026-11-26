@@ -38,12 +38,12 @@ class ParentController extends Controller
     public function requestLink(Request $request, TelegramNotifier $telegram): JsonResponse
     {
         $data = $request->validate([
-            'phone' => ['required', 'string', 'max:20'],
+            'email' => ['required', 'email:rfc', 'max:190'],
             'relationship' => ['required', Rule::in(ParentChildLink::RELATIONSHIPS)],
         ]);
 
         $parent = $request->user();
-        $child = User::where('phone', User::normalizePhone($data['phone']))->first();
+        $child = User::where('email', User::normalizeEmail($data['email']))->first();
 
         // Hisob mavjudligini oshkor qilmaslik uchun bir xil xabar qaytaramiz.
         $generic = 'So\'rov yuborildi. Farzandingiz o\'z kabinetida tasdiqlashi kerak.';
@@ -53,7 +53,7 @@ class ParentController extends Controller
         }
 
         if ($child->id === $parent->id) {
-            throw ValidationException::withMessages(['phone' => 'O\'zingizni farzand sifatida bog\'lay olmaysiz.']);
+            throw ValidationException::withMessages(['email' => 'O\'zingizni farzand sifatida bog\'lay olmaysiz.']);
         }
 
         $link = ParentChildLink::firstOrNew(['parent_user_id' => $parent->id, 'child_user_id' => $child->id]);

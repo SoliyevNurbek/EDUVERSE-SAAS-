@@ -129,7 +129,7 @@ class ScheduleController extends Controller
         $this->authorizeSchedule($request->user(), $tenant, $schedule);
 
         $data = $request->validate([
-            'phone' => ['required_without:from_course', 'nullable', 'string', 'max:20'],
+            'email' => ['required_without:from_course', 'nullable', 'email:rfc', 'max:190'],
             'name' => ['nullable', 'string', 'min:2', 'max:120'],
             'from_course' => ['nullable', 'boolean'],
         ]);
@@ -146,13 +146,7 @@ class ScheduleController extends Controller
                 ->pluck('user_id')
                 ->all();
         } else {
-            $phone = User::normalizePhone($data['phone']);
-
-            if (! preg_match('/^\+998\d{9}$/', $phone)) {
-                throw ValidationException::withMessages(['phone' => 'Telefon raqami +998XXXXXXXXX formatida bo\'lishi kerak.']);
-            }
-
-            $student = User::firstOrCreate(['phone' => $phone], ['name' => $data['name'] ?? 'O\'quvchi']);
+            $student = User::findOrInvite($data['email'], $data['name'] ?? 'O\'quvchi');
             $ids = [$student->id];
         }
 

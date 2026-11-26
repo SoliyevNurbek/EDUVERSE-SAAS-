@@ -1,142 +1,275 @@
-import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { ArrowLeft, KeyRound, Mail, ShieldCheck, Sparkles } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import type { Me } from '@/lib/types'
-import { Card, ErrorBox, Field, Input } from '@/shared/components/ui'
+import { ErrorBox, Field, Input, SuccessBox } from '@/shared/components/ui'
 import { useAuth } from './AuthContext'
+import { GoogleButton } from './GoogleButton'
 
-interface SendResult {
+type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset'
+
+interface AuthConfig {
+  email: boolean
+  google_client_id: string | null
+}
+
+interface Challenge {
   challenge_id: string
-  phone: string
-  expires_at: string
+  email: string
   debug_code?: string
+  needs_verification?: boolean
+}
+
+interface TokenResult {
+  token: string
+  user: Me
 }
 
 const demoAccounts = [
-  ['+998900000001', 'Platforma administratori'],
-  ['+998900000002', 'Markaz administratori'],
-  ['+998900000003', "O'qituvchi"],
-  ['+998900000004', "O'quvchi"],
-  ['+998900000005', 'Ota-ona'],
-  ['+998900000006', "Mustaqil o'qituvchi"],
+  ['admin@eduverse.uz', 'Platforma administratori'],
+  ['dilnoza@bilim.uz', 'Markaz administratori'],
+  ['aziz@bilim.uz', "O'qituvchi"],
+  ['jasur@eduverse.uz', "O'quvchi"],
+  ['nodira@eduverse.uz', 'Ota-ona'],
+  ['sardor@eduverse.uz', "Mustaqil o'qituvchi"],
 ] as const
+
+const titles: Record<Mode, [string, string]> = {
+  login: ['Xush kelibsiz', 'Hisobingizga kiring va ta\'lim sayohatingizni davom ettiring.'],
+  register: ['Hisob yarating', 'Bir necha soniyada ro\'yxatdan o\'ting — emailingizni kod bilan tasdiqlaysiz.'],
+  verify: ['Emailni tasdiqlang', 'Emailingizga yuborilgan 6 xonali kodni kiriting.'],
+  forgot: ['Parolni tiklash', 'Emailingizni kiriting — tiklash kodini yuboramiz.'],
+  reset: ['Yangi parol', 'Emailga kelgan kod va yangi parolni kiriting.'],
+}
 
 export function LoginPage() {
   const { user, signIn } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const back = params.get('qaytish') || '/kabinet'
-  const [phone, setPhone] = useState('+998')
-  const [code, setCode] = useState('')
+  const rawBack = params.get('qaytish') || '/kabinet'
+  const back = rawBack.startsWith('/') && !rawBack.startsWith('//') ? rawBack : '/kabinet'
+
+  const [mode, setMode] = useState<Mode>(params.get('rejim') === 'royxat' ? 'register' : 'login')
   const [name, setName] = useState('')
-  const [challenge, setChallenge] = useState<SendResult | null>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [password2, setPassword2] = useState('')
+  const [code, setCode] = useState('')
+  const [challenge, setChallenge] = useState<Challenge | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
-  const send = useMutation({
-    mutationFn: (value: string) => api<SendResult>('/auth/otp/send', { method: 'POST', body: { phone: value } }),
-    onSuccess: (res) => {
-      setChallenge(res.data)
-      setCode(res.data.debug_code ?? '')
+  const config = useQuery({
+    queryKey: ['auth-config'],
+    queryFn: async () => (await api<AuthConfig>('/auth/config')).data,
+    staleTime: 5 * 60_000,
+  })
+
+  const finish = async (res: { data: TokenResult }) => {
+    await signIn(res.data.token)
+    navigate(back, { replace: true })
+  }
+
+  const toChallenge = (next: Mode) => (res: { data: Challenge; message?: string }) => {
+    setChallenge(res.data)
+    setCode(res.data.debug_code ?? '')
+    setNotice(res.message ?? null)
+    setMode(next)
+  }
+
+  const submit = useMutation({
+    mutationFn: async (m: Mode) => {
+      switch (m) {
+        case 'login': {
+          const res = await api<TokenResult | Challenge>('/auth/login', { method: 'POST', body: { email, password } })
+          if ('token' in res.data) return finish(res as { data: TokenResult })
+          return toChallenge('verify')(res as { data: Challenge; message?: string })
+        }
+        case 'register':
+          return toChallenge('verify')(await api<Challenge>('/auth/register', {
+            method: 'POST', body: { name, email, password, password_confirmation: password2 },
+          }))
+        case 'verify':
+          return finish(await api<TokenResult>('/auth/email/verify', { method: 'POST', body: { challenge_id: challenge?.challenge_id, code } }))
+        case 'forgot':
+          return toChallenge('reset')(await api<Challenge>('/auth/password/forgot', { method: 'POST', body: { email } }))
+        case 'reset':
+          return finish(await api<TokenResult>('/auth/password/reset', {
+            method: 'POST', body: { challenge_id: challenge?.challenge_id, code, password, password_confirmation: password2 },
+          }))
+      }
     },
   })
 
-  const verify = useMutation({
-    mutationFn: () =>
-      api<{ token: string; user: Me; is_new: boolean }>('/auth/otp/verify', {
-        method: 'POST',
-        body: { challenge_id: challenge?.challenge_id, code, name: name || null },
-      }),
-    onSuccess: async (res) => {
-      await signIn(res.data.token)
-      navigate(back.startsWith('/') ? back : '/kabinet', { replace: true })
-    },
+  const resend = useMutation({
+    mutationFn: () => api<Challenge>(mode === 'reset' ? '/auth/password/forgot' : '/auth/email/resend', { method: 'POST', body: { email: challenge?.email ?? email } }),
+    onSuccess: (res) => toChallenge(mode)(res),
   })
 
-  if (user) return <Navigate to={back.startsWith('/') ? back : '/kabinet'} replace />
+  const google = useMutation({
+    mutationFn: (credential: string) => api<TokenResult>('/auth/google', { method: 'POST', body: { credential } }),
+    onSuccess: finish,
+  })
+
+  if (user) return <Navigate to={back} replace />
+
+  const go = (m: Mode) => {
+    submit.reset()
+    setNotice(null)
+    setCode('')
+    setMode(m)
+  }
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    submit.mutate(mode)
+  }
+
+  const fieldError = (key: string) =>
+    submit.error instanceof ApiError ? submit.error.errors?.[key]?.[0] : undefined
+
+  const [title, subtitle] = titles[mode]
+  const googleId = config.data?.google_client_id
+  const showSocial = mode === 'login' || mode === 'register'
 
   return (
-    <div className="mx-auto grid max-w-md gap-6 py-6">
-      <div>
-        <p className="eyebrow">KIRISH</p>
-        <h1 className="text-3xl font-semibold tracking-tight">EDUVERSE'ga kirish</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Telefon raqamingizni kiriting — SMS orqali tasdiqlash kodi yuboramiz. Hisob bo'lmasa, avtomatik yaratiladi.
-        </p>
-      </div>
+    <div className="auth-screen">
+      <aside className="auth-aside" aria-hidden="true">
+        <Link to="/" className="auth-brand">
+          <span className="brand-mark">E</span>
+          <span>EDUVERSE</span>
+        </Link>
+        <div className="auth-aside-copy">
+          <p className="eyebrow eyebrow-gold">Bilim — eng qimmatli sarmoya</p>
+          <h2>O'zbekistonning eng yaxshi o'quv markazlari — bir joyda.</h2>
+          <ul>
+            <li><Sparkles size={16} /> Video darslar, jadval va davomat</li>
+            <li><ShieldCheck size={16} /> Ota-onalarga Telegram orqali xabarlar</li>
+            <li><KeyRound size={16} /> Google yoki email bilan xavfsiz kirish</li>
+          </ul>
+        </div>
+        <p className="auth-aside-foot">© EDUVERSE — ta'lim platformasi</p>
+      </aside>
 
-      <Card className="grid gap-4">
-        {!challenge ? (
-          <form
-            className="grid gap-4"
-            onSubmit={(e) => {
-              e.preventDefault()
-              send.mutate(phone)
-            }}
-          >
-            <Field label="Telefon raqami" hint="Masalan: +998 90 123 45 67">
-              <Input type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
-            </Field>
-            {send.error && <ErrorBox error={send.error} />}
-            <Button size="lg" type="submit" disabled={send.isPending}>
-              {send.isPending ? 'Yuborilmoqda…' : 'Kod olish'}
+      <main className="auth-main">
+        <div className="auth-card">
+          <Link to="/" className="auth-back"><ArrowLeft size={14} /> Bosh sahifa</Link>
+          <p className="eyebrow">{mode === 'register' ? "RO'YXATDAN O'TISH" : 'KIRISH'}</p>
+          <h1 className="display-title">{title}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
+
+          {showSocial && (
+            <>
+              {googleId ? (
+                <div className="mt-7">
+                  <GoogleButton clientId={googleId} text={mode === 'register' ? 'signup_with' : 'continue_with'} onCredential={(c) => google.mutate(c)} />
+                  {google.isPending && <p className="mt-2 text-center text-xs text-muted-foreground">Google tekshirilmoqda…</p>}
+                  {google.error && <div className="mt-3"><ErrorBox error={google.error} /></div>}
+                </div>
+              ) : config.isSuccess && import.meta.env.DEV ? (
+                <p className="auth-hint mt-7">
+                  Google tugmasi uchun backend <code>.env</code> ga <code>GOOGLE_CLIENT_ID</code> yozing.
+                </p>
+              ) : null}
+              {(googleId || import.meta.env.DEV) && <div className="auth-divider"><span>yoki email bilan</span></div>}
+            </>
+          )}
+
+          <form className={`grid gap-4 ${showSocial ? '' : 'mt-7'}`} onSubmit={onSubmit}>
+            {notice && <SuccessBox>{notice}</SuccessBox>}
+            {challenge?.debug_code && (mode === 'verify' || mode === 'reset') && (
+              <p className="auth-hint">Sinov rejimi: email yuborilmadi (log), kod — <strong>{challenge.debug_code}</strong></p>
+            )}
+
+            {mode === 'register' && (
+              <Field label="Ism familiya" error={fieldError('name')}>
+                <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required minLength={2} placeholder="Ali Valiyev" />
+              </Field>
+            )}
+
+            {(mode === 'login' || mode === 'register' || mode === 'forgot') && (
+              <Field label="Email" error={fieldError('email')}>
+                <div className="input-icon">
+                  <Mail size={16} aria-hidden="true" />
+                  <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required placeholder="siz@gmail.com" />
+                </div>
+              </Field>
+            )}
+
+            {(mode === 'verify' || mode === 'reset') && (
+              <Field label="Tasdiqlash kodi" hint={<>Kod <strong>{challenge?.email}</strong> manziliga yuborildi.</>} error={fieldError('code')}>
+                <Input className="code-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required placeholder="••••••" />
+              </Field>
+            )}
+
+            {(mode === 'login' || mode === 'register' || mode === 'reset') && (
+              <Field
+                label={mode === 'reset' ? 'Yangi parol' : 'Parol'}
+                hint={mode !== 'login' ? 'Kamida 8 belgi, harf va raqam bilan.' : undefined}
+                error={fieldError('password')}
+              >
+                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'login' ? 1 : 8} />
+              </Field>
+            )}
+
+            {(mode === 'register' || mode === 'reset') && (
+              <Field label="Parolni takrorlang">
+                <Input type="password" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" required />
+              </Field>
+            )}
+
+            {mode === 'login' && (
+              <button type="button" className="auth-link justify-self-end text-xs" onClick={() => go('forgot')}>Parolni unutdingizmi?</button>
+            )}
+
+            {submit.error && !fieldError('email') && !fieldError('password') && !fieldError('code') && !fieldError('name') && <ErrorBox error={submit.error} />}
+
+            <Button size="lg" type="submit" className="btn-luxe" disabled={submit.isPending}>
+              {submit.isPending ? 'Kuting…' : {
+                login: 'Kirish', register: "Ro'yxatdan o'tish", verify: 'Tasdiqlash', forgot: 'Kod yuborish', reset: 'Parolni saqlash',
+              }[mode]}
             </Button>
-          </form>
-        ) : (
-          <form
-            className="grid gap-4"
-            onSubmit={(e) => {
-              e.preventDefault()
-              verify.mutate()
-            }}
-          >
-            <p className="text-sm text-muted-foreground">
-              Kod <strong className="text-foreground">{challenge.phone}</strong> raqamiga yuborildi.
-            </p>
-            {challenge.debug_code && (
-              <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
-                Sinov rejimi: SMS yuborilmadi, kod — <strong>{challenge.debug_code}</strong>
+
+            {(mode === 'verify' || mode === 'reset') && (
+              <div className="flex justify-between text-xs">
+                <button type="button" className="auth-link" onClick={() => go('login')}>Orqaga</button>
+                <button type="button" className="auth-link" disabled={resend.isPending} onClick={() => resend.mutate()}>
+                  {resend.isPending ? 'Yuborilmoqda…' : 'Kodni qayta yuborish'}
+                </button>
               </div>
             )}
-            <Field label="Tasdiqlash kodi">
-              <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required />
-            </Field>
-            <Field label="Ismingiz (yangi foydalanuvchilar uchun)">
-              <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Ism Familiya" />
-            </Field>
-            {verify.error && <ErrorBox error={verify.error} />}
-            <Button size="lg" type="submit" disabled={verify.isPending || code.length !== 6}>
-              {verify.isPending ? 'Tekshirilmoqda…' : 'Kirish'}
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => { setChallenge(null); verify.reset() }}>
-              Raqamni o'zgartirish
-            </Button>
           </form>
-        )}
-      </Card>
 
-      {import.meta.env.DEV && (
-      <Card className="grid gap-2 text-sm">
-        <p className="font-medium">Namuna hisoblar (sinov uchun)</p>
-        <ul className="grid gap-1">
-          {demoAccounts.map(([p, label]) => (
-            <li key={p}>
-              <button
-                type="button"
-                className="w-full rounded-md px-2 py-1.5 text-left hover:bg-muted"
-                onClick={() => {
-                  setPhone(p)
-                  setChallenge(null)
-                  send.mutate(p)
-                }}
-              >
-                <span className="font-mono">{p}</span> — <span className="text-muted-foreground">{label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      )}
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            {mode === 'register' ? (
+              <>Hisobingiz bormi? <button type="button" className="auth-link" onClick={() => go('login')}>Kirish</button></>
+            ) : mode === 'login' ? (
+              <>EDUVERSE'da yangimisiz? <button type="button" className="auth-link" onClick={() => go('register')}>Hisob yaratish</button></>
+            ) : mode === 'forgot' ? (
+              <button type="button" className="auth-link" onClick={() => go('login')}>Kirish sahifasiga qaytish</button>
+            ) : null}
+          </p>
+
+          {import.meta.env.DEV && mode === 'login' && (
+            <details className="auth-demo">
+              <summary>Namuna hisoblar (parol: Demo12345)</summary>
+              <ul>
+                {demoAccounts.map(([e, label]) => (
+                  <li key={e}>
+                    <button type="button" onClick={() => { setEmail(e); setPassword('Demo12345') }}>
+                      <span>{e}</span><small>{label}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      </main>
     </div>
   )
 }

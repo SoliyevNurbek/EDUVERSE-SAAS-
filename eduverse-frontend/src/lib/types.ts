@@ -18,7 +18,9 @@ export interface TenantSummary {
 export interface UserSummary {
   id: string
   name: string
-  phone?: string
+  email?: string | null
+  phone?: string | null
+  avatar_url?: string
 }
 
 export interface Membership {
@@ -27,7 +29,10 @@ export interface Membership {
 }
 
 export interface Me extends UserSummary {
-  phone: string
+  email: string | null
+  phone: string | null
+  has_password: boolean
+  google_linked: boolean
   is_platform_admin: boolean
   memberships: Membership[]
   telegram: { linked: boolean; username: string | null }

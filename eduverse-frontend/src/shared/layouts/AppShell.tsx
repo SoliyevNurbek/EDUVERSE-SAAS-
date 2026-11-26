@@ -76,8 +76,14 @@ export function AppShell() {
         <header className="topbar">
           <span className="topbar-caption">TA'LIM MARKETPLEYSI</span>
           {user ? (
-            <div className="flex items-center gap-3 text-sm">
-              <span className="hidden text-muted-foreground sm:inline">{user.name}</span>
+            <div className="user-chip text-sm">
+              <span className="avatar" aria-hidden="true">
+                {user.avatar_url ? <img src={user.avatar_url} alt="" referrerPolicy="no-referrer" /> : user.name.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="hidden leading-tight sm:block">
+                <span className="block font-medium text-foreground">{user.name}</span>
+                <span className="block text-xs text-muted-foreground">{user.email}</span>
+              </span>
               <button
                 type="button"
                 className="environment-badge flex items-center gap-1.5"

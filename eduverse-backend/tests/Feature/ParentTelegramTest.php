@@ -12,15 +12,15 @@ class ParentTelegramTest extends EduverseTestCase
     public function test_parent_link_requires_child_consent(): void
     {
         $parent = User::factory()->create();
-        $child = User::factory()->create(['phone' => '+998901000001']);
+        $child = User::factory()->create(['email' => 'bola@example.com']);
 
         $this->actingAs($parent)->postJson('/api/v1/parent/children/link-requests', [
-            'phone' => '+998901000001',
+            'email' => 'bola@example.com',
             'relationship' => 'ona',
         ])->assertAccepted();
 
         // Mavjud bo'lmagan raqamga ham bir xil javob (hisob borligini oshkor qilmaymiz).
-        $this->postJson('/api/v1/parent/children/link-requests', ['phone' => '+998909999999', 'relationship' => 'ota'])
+        $this->postJson('/api/v1/parent/children/link-requests', ['email' => 'yoq@example.com', 'relationship' => 'ota'])
             ->assertAccepted();
 
         $link = $this->getJson('/api/v1/parent/children')->assertOk()->assertJsonPath('data.0.status', 'pending')->json('data.0.id');
@@ -34,7 +34,7 @@ class ParentTelegramTest extends EduverseTestCase
 
         $this->actingAs($parent)->getJson("/api/v1/parent/children/{$link}/progress")
             ->assertOk()
-            ->assertJsonPath('data.child.phone', '+998901000001');
+            ->assertJsonPath('data.child.email', 'bola@example.com');
     }
 
     public function test_telegram_linking_via_webhook_and_notifications(): void

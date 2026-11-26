@@ -26,7 +26,7 @@ interface Overview {
 export function PlatformAdminPage() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
-  const [form, setForm] = useState({ name: '', slug: '', type: 'center', city: '', owner_phone: '+998', owner_name: '' })
+  const [form, setForm] = useState({ name: '', slug: '', type: 'center', city: '', owner_email: '', owner_name: '' })
 
   const overview = useQuery({
     queryKey: ['platform', 'overview'],
@@ -46,7 +46,7 @@ export function PlatformAdminPage() {
         body: { ...form, city: form.city || null, owner_name: form.owner_name || null },
       }),
     onSuccess: () => {
-      setForm({ name: '', slug: '', type: 'center', city: '', owner_phone: '+998', owner_name: '' })
+      setForm({ name: '', slug: '', type: 'center', city: '', owner_email: '', owner_name: '' })
       queryClient.invalidateQueries({ queryKey: ['platform'] })
       queryClient.invalidateQueries({ queryKey: ['marketplace'] })
     },
@@ -106,7 +106,7 @@ export function PlatformAdminPage() {
             </Select>
           </Field>
           <Field label="Shahar"><Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></Field>
-          <Field label="Egasining telefoni"><Input type="tel" value={form.owner_phone} onChange={(e) => setForm({ ...form, owner_phone: e.target.value })} required /></Field>
+          <Field label="Egasining emaili" hint="Egasi shu email bilan ro'yxatdan o'tadi yoki Google orqali kiradi."><Input type="email" value={form.owner_email} onChange={(e) => setForm({ ...form, owner_email: e.target.value })} required /></Field>
           <Field label="Egasining ismi"><Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} /></Field>
           <div className="md:col-span-3">
             <Button type="submit" disabled={create.isPending}>Markaz yaratish</Button>
@@ -137,7 +137,7 @@ export function PlatformAdminPage() {
                   <Link to={`/markazlar/${t.slug}`}>{t.name}</Link>
                   <p className="text-xs text-muted-foreground">{t.type === 'center' ? "O'quv markazi" : "Mustaqil o'qituvchi"}{t.city ? ` · ${t.city}` : ''}</p>
                 </td>
-                <td className="px-4 py-2 text-muted-foreground">{t.owner?.name}<br />{t.owner?.phone}</td>
+                <td className="px-4 py-2 text-muted-foreground">{t.owner?.name}<br />{t.owner?.email ?? t.owner?.phone}</td>
                 <td className="px-4 py-2">{t.courses_count}</td>
                 <td className="px-4 py-2 text-muted-foreground">{formatDate(t.created_at)}</td>
                 <td className="px-4 py-2">

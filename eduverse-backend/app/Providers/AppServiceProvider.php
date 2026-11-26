@@ -42,6 +42,20 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(10)->by('phone:'.preg_replace('/\D+/', '', (string) $request->input('phone')))->response($message),
         ]);
 
+        $email = fn (Request $r) => 'email:'.mb_strtolower((string) $r->input('email'));
+
+        // Email yuboradigan so'rovlar: IP bo'yicha daqiqasiga 5, email bo'yicha soatiga 10.
+        RateLimiter::for('auth-email', fn (Request $request) => [
+            Limit::perMinute(5)->by('ip:'.$request->ip())->response($message),
+            Limit::perHour(10)->by($email($request))->response($message),
+        ]);
+
+        // Parol tanlashga qarshi: email bo'yicha daqiqasiga 5, IP bo'yicha 20.
+        RateLimiter::for('auth-login', fn (Request $request) => [
+            Limit::perMinute(20)->by('ip:'.$request->ip())->response($message),
+            Limit::perMinute(5)->by($email($request).'|'.$request->ip())->response($message),
+        ]);
+
         RateLimiter::for('otp-verify', fn (Request $request) => Limit::perMinute(10)->by($request->ip())->response($message));
     }
 }

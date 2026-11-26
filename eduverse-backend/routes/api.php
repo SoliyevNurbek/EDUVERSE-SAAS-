@@ -27,6 +27,14 @@ Route::prefix('v1')->group(function () {
     ]));
 
     // Kirish (telefon + SMS kod)
+    Route::get('auth/config', [AuthController::class, 'config']);
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:auth-email');
+    Route::post('auth/email/verify', [AuthController::class, 'verifyEmail'])->middleware('throttle:otp-verify');
+    Route::post('auth/email/resend', [AuthController::class, 'resendCode'])->middleware('throttle:auth-email');
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
+    Route::post('auth/password/forgot', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-email');
+    Route::post('auth/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:otp-verify');
+    Route::post('auth/google', [AuthController::class, 'google'])->middleware('throttle:auth-login');
     Route::post('auth/otp/send', [AuthController::class, 'sendOtp'])->middleware('throttle:otp-send');
     Route::post('auth/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp-verify');
 

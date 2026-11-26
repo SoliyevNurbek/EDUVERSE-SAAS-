@@ -112,7 +112,7 @@ function PaymentsTab({ slug }: { slug: string }) {
       {payments.data?.map((p) => (
         <Card key={p.id} className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1">
-            <p className="font-medium">{p.payer?.name} <span className="text-sm text-muted-foreground">{p.payer?.phone}</span></p>
+            <p className="font-medium">{p.payer?.name} <span className="text-sm text-muted-foreground">{p.payer?.email ?? p.payer?.phone}</span></p>
             <p className="text-sm text-muted-foreground">{p.course?.title} · {formatDate(p.created_at)}</p>
             {p.payer_note && <p className="mt-1 text-sm">Izoh: {p.payer_note}</p>}
             {p.receipt ? (
@@ -163,7 +163,7 @@ function PaymentsTab({ slug }: { slug: string }) {
 function MembersTab({ slug }: { slug: string }) {
   const queryClient = useQueryClient()
   const { user } = useAuth()
-  const [form, setForm] = useState({ phone: '+998', name: '', role: 'teacher' as Role })
+  const [form, setForm] = useState({ email: '', name: '', role: 'teacher' as Role })
 
   const members = useQuery({
     queryKey: ['center', slug, 'members'],
@@ -173,7 +173,7 @@ function MembersTab({ slug }: { slug: string }) {
   const add = useMutation({
     mutationFn: () => api(`/t/${slug}/admin/members`, { method: 'POST', body: { ...form, name: form.name || null } }),
     onSuccess: () => {
-      setForm({ phone: '+998', name: '', role: form.role })
+      setForm({ email: '', name: '', role: form.role })
       queryClient.invalidateQueries({ queryKey: ['center', slug] })
     },
   })
@@ -187,13 +187,13 @@ function MembersTab({ slug }: { slug: string }) {
     <div className="grid gap-4">
       <Card>
         <form
-          className="grid items-end gap-3 md:grid-cols-[180px_1fr_200px_auto]"
+          className="grid items-end gap-3 md:grid-cols-[1.2fr_1fr_200px_auto]"
           onSubmit={(e) => {
             e.preventDefault()
             add.mutate()
           }}
         >
-          <Field label="Telefon raqami"><Input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required /></Field>
+          <Field label="Email"><Input type="email" placeholder="ism@gmail.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></Field>
           <Field label="Ism (yangi foydalanuvchi uchun)"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
           <Field label="Rol">
             <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
@@ -223,7 +223,7 @@ function MembersTab({ slug }: { slug: string }) {
             {members.data?.map((m) => (
               <tr key={m.id} className="border-t border-border">
                 <td className="px-4 py-2">{m.name}</td>
-                <td className="px-4 py-2 text-muted-foreground">{m.phone}</td>
+                <td className="px-4 py-2 text-muted-foreground">{m.email ?? m.phone}</td>
                 <td className="px-4 py-2">
                   <div className="flex flex-wrap gap-1.5">
                     {m.roles.map((r) => (
