@@ -68,63 +68,47 @@ The `VideoProviderFactory` resolves the correct provider based on `VideoAsset::p
 
 ## 4. Private Video Pipeline
 
+> Amalga oshirilgan (2026-11-27): `App\Modules\Video` — `VideoUploadController`, `TranscodeVideo`, `VideoTranscoder`, `PlaybackController`.
+
 ```
-Upload → Storage → Processing Queue → HLS Encoding → CDN Push → Ready
-
-Step 1: UPLOAD
-  POST /api/v1/videos
-  - Authorized upload is initialized through the backend; multipart or direct-to-private-storage upload depends on the selected storage provider
-  - Source is stored privately and quarantined until the approved validation/scanning workflow completes
-  - VideoAsset record created { status: 'pending' }
-
-Step 2: QUEUE
-  - ProcessVideoUpload job dispatched
-  - Job picks up raw file from temp storage
-
-Step 3: ENCODE
-  - EncodeVideoToHls job:
-    - Calls FFmpeg (or external encoder API)
-    - Produces HLS segments + master playlist (.m3u8)
-    - Multiple quality renditions (360p, 480p, 720p, 1080p if source allows)
-  - VideoAsset updated { status: 'processing' }
-
-Step 4: CDN PUSH
-  - PushVideoToCdn job:
-    - Publishes HLS segments to a private origin/CDN
-    - Updates VideoAsset status and private manifest storage reference; public URLs are not authorization
-
-Step 5: NOTIFICATION
-  - VideoProcessingComplete event fired
-  - Instructor notified
-  - Lesson becomes playable
+Studiya → «Videolar»                                   (markaz admini — hammasi, o'qituvchi — o'zinikini)
+  POST /t/{tenant}/studio/videos {title, filename, size}  → status uploading, 5 MB bo'laklar soni
+  POST .../videos/{id}/chunks/{i}  (multipart, ketma-ket; uzilsa qayta yuboriladi; GET .../videos/{id} — qaysilari bor)
+  POST .../videos/{id}/complete    → bo'laklar raqam tartibida yig'iladi, hajm tekshiriladi → status queued
+        ↓ `video` navbati (alohida ulanish: retry_after 7500 s, worker --timeout=7200, nice 10)
+  TranscodeVideo:
+    ffprobe → video oqimi bormi, davomiylik ≤ 240 daq, burilish (telefon)
+    ffmpeg  → har sifat uchun H.264/AAC, 6 s TS segment, AES-128 (har videoga alohida 16 baytli kalit)
+              sifatlar: 360p (800k), 720p (2500k); manbadan balandi qilinmaydi
+    master.m3u8 (nisbiy URI'lar), poster.jpg; kalit DB'da `encrypted` cast bilan, diskda kalit fayli qolmaydi
+    → ready + o'qituvchiga xabar  |  yaroqsiz fayl → failed + sabab (qayta urinilmaydi, «Qayta ishlash» tugmasi)
+  Manba (VIDEO_KEEP_SOURCE=false) tayyor bo'lgach o'chiriladi.
+Darsga biriktirish: PATCH studio/lessons/{id} { video_id } (faqat shu markazning videosi).
+Tozalash: eduverse:video-cleanup (har kuni 04:10) — eskirgan sessiyalar, 48 soatdan eski tugallanmagan yuklashlar.
 ```
+
+Fayllar: `storage/app/private/videos/{uuid}/{master.m3u8, 360p/index.m3u8, 360p/seg-00000.ts, poster.jpg}` — ommaga ochiq emas.
+CDN yo'q (bitta server); kerak bo'lsa segmentlarni signed-URL CDN'ga ko'chirish 9-bo'limda.
 
 ---
 
 ## 5. Signed Playback Session
 
 ```
-Illustrative playback capability (signed format is not yet selected):
-{
-  "sub": "user_uuid",
-  "vid": "video_uuid",
-  "tid": "tenant_uuid",
-  "iat": 1700000000,
-  "exp": 1700000900,    ← 15 minute window
-  "jti": "unique_session_id"
-}
-
-Signing key management, rotation, token format, and CDN verification method must be selected before implementation.
-
-Validation on playback request:
-1. Verify signature
-2. Check exp not passed
-3. Check expiry, audience, session binding, and revocation policy
-4. Recheck user access at session issuance and apply the approved revalidation policy
-5. Authorize the manifest and all referenced segments for the same short-lived session
-6. Log playback activity without recording bearer tokens
-7. Serve the manifest or issue CDN authorization compatible with HLS segment requests
+POST /lessons/{id}/playback        → { path: "video/{token}/master.m3u8", expires_at, poster }
+  canViewLesson (preview / yozilgan / markaz xodimi) tekshiriladi; token 48 belgi, faqat sha256 xeshi saqlanadi,
+  muddati 4 soat; bitta foydalanuvchida ≤ 3 faol sessiya (eng eskisi bekor qilinadi).
+GET  video/{token}/master.m3u8, {360p}/index.m3u8   — Laravel (no-store)
+GET  video/{token}/key                              — Laravel; HUQUQ QAYTA TEKSHIRILADI (kursdan chiqarilsa → 403)
+GET  video/{token}/{360p}/seg-NNNNN.ts             — Laravel token/sifat/nomni tekshiradi →
+                                                      production: X-Accel-Redirect → nginx `internal` location beradi
 ```
+
+- URI'lar nisbiy, shuning uchun playlistni qayta yozish shart emas; marshrutlarda qat'iy regex (yo'l bo'ylab chiqish yo'q).
+- HLS pleyer Authorization header yubormaydi — token URL'da. U faqat shu video va 4 soatga yaroqli.
+- Frontend: hls.js 1.7.4 (dinamik chunk), iOS Safari — native HLS. Har 30 s ko'rilgan vaqt `progress` ga yoziladi.
+- **Bu DRM emas.** Ruxsati bor odam ekranni yozib olishi mumkin; maqsad — havola/faylni tarqatib bo'lmasligi va
+  kursdan chiqarilgan foydalanuvchi davom eta olmasligi. Widevine/FairPlay kerak bo'lsa — tashqi provayder (10-bo'lim).
 
 ---
 
@@ -156,15 +140,13 @@ Server:
 
 ---
 
-## 8. FFmpeg Availability Note
+## 8. FFmpeg
 
-> [!IMPORTANT]
-> FFmpeg availability in the current OpenServer setup was not verified. For local development:
-> - Install FFmpeg separately on Windows
-> - Or defer private video encoding to a simple "mark as ready after upload" stub
-> - Or use an external encoding service (Cloudflare Stream, AWS Elastic Transcoder)
->
-> On production Ubuntu: `apt install ffmpeg` is straightforward.
+- Production (Ubuntu 24.04): `provision.sh` `ffmpeg` paketini o'rnatadi; `eduverse:doctor` ffmpeg/ffprobe va `VIDEO_X_ACCEL_PREFIX` ni tekshiradi.
+- Lokal (Windows): ffmpeg PATH'da bo'lsin yoki `.env` da `VIDEO_FFMPEG_BIN` / `VIDEO_FFPROBE_BIN`.
+  Worker: `php artisan queue:work video --queue=video --timeout=7200`.
+- Testlar haqiqiy ffmpeg bilan ishlaydi (`PrivateVideoTest`), topilmasa transkodlash testlari skip bo'ladi.
+- Brauzer E2E: `npm run e2e:video` (backend, frontend va video worker yoqilgan bo'lsin).
 
 ---
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # EDUVERSE — zaxira nusxa (ilova foydalanuvchisi yoki root):
-#   backup.sh                      # MySQL + yuklangan fayllar (cron, har kuni)
+#   backup.sh                      # MySQL + yuklangan fayllar (cron, har kuni); videolar — faqat rclone (inkremental)
 #   backup.sh --db-only --tag X    # faqat MySQL (deploy.sh migratsiyadan oldin)
 #
 # Natija: $APP_DIR/backups/<vaqt>[-tag]-db.sql.gz va ...-files.tar.gz (600 huquq).
@@ -57,7 +57,8 @@ mv "$DB_FILE.partial" "$DB_FILE"
 if [[ "$DB_ONLY" != "1" ]]; then
     FILES="$DEST/$STAMP-files.tar.gz"
     log "Yuklangan fayllar (cheklar) → $FILES"
-    tar -czf "$FILES.partial" -C "$SHARED/storage/app" private public
+    # Videolar kunlik arxivga kirmaydi: gigabaytlab, allaqachon siqilgan. Ular pastda inkremental sinxronlanadi.
+    tar -czf "$FILES.partial" -C "$SHARED/storage/app"         --exclude=private/videos --exclude=private/video-uploads private public
     mv "$FILES.partial" "$FILES"
 fi
 
@@ -65,6 +66,10 @@ if [[ -n "${BACKUP_RCLONE_REMOTE:-}" ]]; then
     if command -v rclone >/dev/null; then
         log "Tashqi nusxa → $BACKUP_RCLONE_REMOTE"
         rclone copy "$DEST" "$BACKUP_RCLONE_REMOTE" --include "$STAMP-*"
+        # Tayyor HLS videolar: faqat yangi/o'zgarganlari ko'chiriladi (o'chirilgani tashqarida qoladi — tasodifdan himoya).
+        if [[ "$DB_ONLY" != "1" && -d "$SHARED/storage/app/private/videos" ]]; then
+            rclone copy "$SHARED/storage/app/private/videos" "$BACKUP_RCLONE_REMOTE/videos"
+        fi
     else
         log "OGOHLANTIRISH: BACKUP_RCLONE_REMOTE berilgan, lekin rclone o'rnatilmagan"
     fi

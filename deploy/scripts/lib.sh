@@ -88,6 +88,7 @@ reload_services() {
     supervisorctl update >/dev/null
     # Birinchi deploygacha `current` yo'q edi — workerlar FATAL holatida qolgan bo'lishi mumkin.
     supervisorctl start 'eduverse-worker:*' >/dev/null 2>&1 || true
+    supervisorctl start eduverse-video >/dev/null 2>&1 || true
     artisan "$CURRENT" queue:restart >/dev/null   # workerlar joriy ishni tugatib, yangi kod bilan qaytadi
 }
 

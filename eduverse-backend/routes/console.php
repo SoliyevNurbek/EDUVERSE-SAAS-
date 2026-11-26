@@ -5,8 +5,12 @@ use App\Modules\Scheduling\Services\LessonReminders;
 use App\Modules\Scheduling\Services\SessionGenerator;
 use App\Modules\Telegram\Services\TelegramBot;
 use App\Modules\Telegram\Services\TelegramRetrier;
+use App\Modules\Video\Models\PlaybackSession;
+use App\Modules\Video\Models\VideoAsset;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 Artisan::command('telegram:webhook {url? : Ommaviy HTTPS manzil, masalan https://api.example.uz}', function (TelegramBot $bot) {
     $base = rtrim($this->argument('url') ?: config('app.url'), '/');
@@ -53,10 +57,28 @@ Artisan::command('eduverse:weekly-reports {--date= : Shu sana tushgan hafta uchu
     $this->info('Yuborilgan hisobotlar: '.$reports->send($reference));
 })->purpose('Ota-onalarga haftalik hisobot (davomat, baholar, vazifalar)');
 
+Artisan::command('eduverse:video-cleanup', function () {
+    $sessions = PlaybackSession::where('expires_at', '<', now()->subDay())->delete();
+
+    // 48 soatdan beri tugallanmagan yuklashlar (bo'laklar diskni egallab turadi).
+    $disk = Storage::disk(config('eduverse.video.disk'));
+    $abandoned = 0;
+    VideoAsset::where('provider', VideoAsset::PROVIDER_PRIVATE)->where('status', VideoAsset::STATUS_UPLOADING)
+        ->where('updated_at', '<', now()->subHours(48))
+        ->each(function (VideoAsset $video) use ($disk, &$abandoned) {
+            File::deleteDirectory($disk->path($video->uploadDir()));
+            $video->delete();
+            $abandoned++;
+        });
+
+    $this->info("Eskirgan sessiyalar: {$sessions}, tashlab ketilgan yuklashlar: {$abandoned}");
+})->purpose("Video: eskirgan ko'rish sessiyalari va tugallanmagan yuklashlarni tozalash");
+
 // Production'da cron: * * * * * php artisan schedule:run
 Schedule::command('eduverse:lesson-reminders')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('eduverse:schedules-extend')->dailyAt('01:00')->withoutOverlapping();
 Schedule::command('telegram:retry-failed')->hourly()->withoutOverlapping();
+Schedule::command('eduverse:video-cleanup')->dailyAt('04:10')->withoutOverlapping();
 
 if (config('eduverse.notifications.weekly_reports')) {
     Schedule::command('eduverse:weekly-reports')

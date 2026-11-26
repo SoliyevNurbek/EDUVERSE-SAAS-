@@ -7,6 +7,8 @@ import { api } from '@/lib/api'
 import { courseStatusLabels, formatDate } from '@/lib/format'
 import type { Category, CourseDetail, Enrollment, Section, UserSummary } from '@/lib/types'
 import { Badge, Card, ErrorBox, Field, Input, Loading, Progress, Select, SuccessBox, Textarea } from '@/shared/components/ui'
+import { useStudioVideos } from './useStudioVideos'
+import { VideoLibrary } from './VideoLibrary'
 
 type Student = Enrollment & { student: UserSummary }
 
@@ -95,7 +97,7 @@ export function CourseEditorPage() {
         <div className="grid gap-4">
           <h2 className="text-lg font-semibold">Kurs dasturi</h2>
           {c.sections.map((s) => (
-            <SectionEditor key={s.id} section={s} base={base} onChange={setData} />
+            <SectionEditor tenant={tenant} key={s.id} section={s} base={base} onChange={setData} />
           ))}
           <Card>
             <form
@@ -110,6 +112,7 @@ export function CourseEditorPage() {
             </form>
             {addSection.error && <div className="mt-2"><ErrorBox error={addSection.error} /></div>}
           </Card>
+          <VideoLibrary tenant={tenant} />
         </div>
 
         <div className="grid content-start gap-4">
@@ -134,13 +137,18 @@ export function CourseEditorPage() {
   )
 }
 
-function SectionEditor({ section, base, onChange }: {
+function SectionEditor({ section, base, tenant, onChange }: {
   section: Section
   base: string
+  tenant: string
   onChange: (data: CourseDetail) => void
 }) {
-  const [lesson, setLesson] = useState({ title: '', video_url: '', content: '', is_preview: false, duration_minutes: '' })
+  const emptyLesson = { title: '', video_url: '', video_id: '', content: '', is_preview: false, duration_minutes: '' }
+  const [lesson, setLesson] = useState(emptyLesson)
+  const [source, setSource] = useState<'youtube' | 'upload'>('youtube')
   const [open, setOpen] = useState(false)
+  const videos = useStudioVideos(tenant)
+  const attachable = (videos.data ?? []).filter((v) => v.status !== 'failed' && v.status !== 'uploading')
 
   const add = useMutation({
     mutationFn: () =>
@@ -148,13 +156,14 @@ function SectionEditor({ section, base, onChange }: {
         method: 'POST',
         body: {
           ...lesson,
-          video_url: lesson.video_url || null,
+          video_url: source === 'youtube' ? lesson.video_url || null : null,
+          video_id: source === 'upload' ? lesson.video_id || null : null,
           duration_minutes: lesson.duration_minutes ? Number(lesson.duration_minutes) : null,
         },
       }),
     onSuccess: (res) => {
       onChange(res.data)
-      setLesson({ title: '', video_url: '', content: '', is_preview: false, duration_minutes: '' })
+      setLesson(emptyLesson)
       setOpen(false)
     },
   })
@@ -167,6 +176,15 @@ function SectionEditor({ section, base, onChange }: {
   const togglePreview = useMutation({
     mutationFn: ({ id, value }: { id: string; value: boolean }) =>
       api<CourseDetail>(`${base}/lessons/${id}`, { method: 'PATCH', body: { is_preview: value } }),
+    onSuccess: (res) => onChange(res.data),
+  })
+
+  const setVideo = useMutation({
+    mutationFn: ({ id, videoId }: { id: string; videoId: string }) =>
+      api<CourseDetail>(`${base}/lessons/${id}`, {
+        method: 'PATCH',
+        body: videoId ? { video_id: videoId } : { video_url: null },
+      }),
     onSuccess: (res) => onChange(res.data),
   })
 
@@ -200,12 +218,35 @@ function SectionEditor({ section, base, onChange }: {
             )}
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{l.title}</p>
-              {l.video && (
+              {l.video?.provider === 'youtube' && (
                 <a className="text-xs" href={l.video.watch_url ?? '#'} target="_blank" rel="noreferrer">
                   {l.video.title ?? l.video.youtube_id}
                 </a>
               )}
+              {l.video?.provider === 'private' && (
+                <p className="truncate text-xs text-muted-foreground">
+                  Yuklangan: {l.video.title}
+                  {l.video.status !== 'ready' && ' (tayyorlanmoqda)'}
+                </p>
+              )}
             </div>
+            {attachable.length > 0 && (
+              <Select
+                aria-label="Yuklangan videoni biriktirish"
+                className="h-9 w-44 text-xs"
+                value={l.video?.provider === 'private' ? l.video.id : ''}
+                disabled={setVideo.isPending}
+                onChange={(e) => {
+                  if (!e.target.value && l.video?.provider === 'youtube') return
+                  setVideo.mutate({ id: l.id, videoId: e.target.value })
+                }}
+              >
+                <option value="">{l.video?.provider === 'youtube' ? 'YouTube video' : 'Yuklangan video…'}</option>
+                {attachable.map((v) => (
+                  <option key={v.id} value={v.id}>{v.title}</option>
+                ))}
+              </Select>
+            )}
             <label className="flex items-center gap-1 text-xs">
               <input
                 type="checkbox"
@@ -237,9 +278,28 @@ function SectionEditor({ section, base, onChange }: {
           }}
         >
           <Field label="Dars nomi"><Input value={lesson.title} onChange={(e) => setLesson({ ...lesson, title: e.target.value })} required /></Field>
-          <Field label="YouTube havolasi" hint="Masalan: https://www.youtube.com/watch?v=bzJQ6qOP_Ic yoki https://youtu.be/…">
-            <Input value={lesson.video_url} onChange={(e) => setLesson({ ...lesson, video_url: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" />
-          </Field>
+          <div className="flex flex-wrap gap-4 text-sm" role="radiogroup" aria-label="Video manbasi">
+            <label className="flex items-center gap-2">
+              <input type="radio" name={`src-${section.id}`} checked={source === 'youtube'} onChange={() => setSource('youtube')} /> YouTube havolasi
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" name={`src-${section.id}`} checked={source === 'upload'} onChange={() => setSource('upload')} /> Yuklangan video
+            </label>
+          </div>
+          {source === 'youtube' ? (
+            <Field label="YouTube havolasi" hint="Masalan: https://www.youtube.com/watch?v=bzJQ6qOP_Ic yoki https://youtu.be/…">
+              <Input value={lesson.video_url} onChange={(e) => setLesson({ ...lesson, video_url: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" />
+            </Field>
+          ) : (
+            <Field label="Video" hint={attachable.length === 0 ? "Avval yuqoridagi «Videolar» bo'limidan video yuklang." : 'Qayta ishlanayotgan videoni ham tanlash mumkin — tayyor bo\'lgach ko\'rinadi.'}>
+              <Select value={lesson.video_id} onChange={(e) => setLesson({ ...lesson, video_id: e.target.value })}>
+                <option value="">Videosiz</option>
+                {attachable.map((v) => (
+                  <option key={v.id} value={v.id}>{v.title}{v.status !== 'ready' ? ' (tayyorlanmoqda)' : ''}</option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <Field label="Dars matni (ixtiyoriy)"><Textarea value={lesson.content} onChange={(e) => setLesson({ ...lesson, content: e.target.value })} /></Field>
           <div className="flex flex-wrap items-center gap-4">
             <Field label="Davomiyligi (daqiqa)">
@@ -259,8 +319,8 @@ function SectionEditor({ section, base, onChange }: {
       ) : (
         <Button variant="outline" onClick={() => setOpen(true)}>+ Dars qo'shish</Button>
       )}
-      {(removeLesson.error || togglePreview.error || removeSection.error) && (
-        <ErrorBox error={removeLesson.error ?? togglePreview.error ?? removeSection.error} />
+      {(removeLesson.error || togglePreview.error || removeSection.error || setVideo.error) && (
+        <ErrorBox error={removeLesson.error ?? togglePreview.error ?? removeSection.error ?? setVideo.error} />
       )}
     </Card>
   )

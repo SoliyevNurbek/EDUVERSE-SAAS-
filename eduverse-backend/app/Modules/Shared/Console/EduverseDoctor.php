@@ -4,6 +4,7 @@ namespace App\Modules\Shared\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -49,6 +50,8 @@ class EduverseDoctor extends Command
         $mailer = (string) config('mail.default');
         $this->check('Email haqiqatan yuboriladi', ! in_array($mailer, ['log', 'array'], true), "MAIL_MAILER={$mailer} — kodlar faqat log'ga yoziladi; SMTP sozlang", $prod);
         $this->check('Email jo\'natuvchi manzili', ! str_ends_with((string) config('mail.from.address'), '@example.com'), 'MAIL_FROM_ADDRESS=noreply@sizning-domen.uz', $prod);
+        $this->check('ffmpeg (shaxsiy video)', $this->ffmpegWorks(), 'apt install ffmpeg yoki VIDEO_FFMPEG_BIN / VIDEO_FFPROBE_BIN');
+        $this->check('Video segmentlarini nginx beradi', filled(config('eduverse.video.x_accel_prefix')), 'VIDEO_X_ACCEL_PREFIX=/_protected_video (aks holda har segment PHP orqali)');
         $this->check('Google orqali kirish', filled(config('services.google.client_id')), 'GOOGLE_CLIENT_ID (Google Cloud → OAuth Web client)');
         $this->check('Platforma Telegram boti', filled(config('services.telegram.bot_token')) && filled(config('services.telegram.bot_username')), 'TELEGRAM_BOT_TOKEN va TELEGRAM_BOT_USERNAME');
         $this->check('Telegram webhook kaliti', filled(config('services.telegram.webhook_secret')), 'TELEGRAM_WEBHOOK_SECRET (tasodifiy 32+ belgi)');
@@ -68,6 +71,21 @@ class EduverseDoctor extends Command
         $this->rows[] = $ok
             ? ['<fg=green>OK</>', $label, '']
             : [$critical ? '<fg=red>FAIL</>' : '<fg=yellow>WARN</>', $label, $fix];
+    }
+
+    private function ffmpegWorks(): bool
+    {
+        foreach (['ffmpeg', 'ffprobe'] as $bin) {
+            try {
+                if (! Process::timeout(10)->run([config("eduverse.video.{$bin}"), '-version'])->successful()) {
+                    return false;
+                }
+            } catch (Throwable) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function databaseWorks(): bool

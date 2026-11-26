@@ -12,6 +12,7 @@ use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Shared\Present;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\TenantAccess;
+use App\Modules\Video\Models\VideoAsset;
 use App\Modules\Video\Services\YouTubeService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -180,7 +181,11 @@ class StudioController extends Controller
         $lesson->tenant_id = $tenant->id;
         $lesson->course_id = $course->id;
         $lesson->section_id = $section->id;
-        $this->attachVideo($lesson, $tenant, $data['video_url'] ?? null, $youtube);
+        if (! empty($data['video_id'])) {
+            $this->attachPrivateVideo($lesson, $tenant, $data['video_id']);
+        } else {
+            $this->attachVideo($lesson, $tenant, $data['video_url'] ?? null, $youtube);
+        }
         $lesson->save();
 
         return response()->json(['data' => $this->detail($course), 'message' => 'Dars qo\'shildi.'], 201);
@@ -199,7 +204,9 @@ class StudioController extends Controller
             $lesson->duration_seconds = $data['duration_minutes'] !== null ? (int) $data['duration_minutes'] * 60 : null;
         }
 
-        if (array_key_exists('video_url', $data)) {
+        if (! empty($data['video_id'])) {
+            $this->attachPrivateVideo($lesson, $tenant, $data['video_id']);
+        } elseif (array_key_exists('video_url', $data)) {
             $this->attachVideo($lesson, $tenant, $data['video_url'], $youtube);
         }
 
@@ -228,6 +235,25 @@ class StudioController extends Controller
             ->map(fn (Enrollment $e) => Present::enrollment($e) + ['student' => Present::user($e->user, true)]);
 
         return response()->json(['data' => $rows]);
+    }
+
+    private function attachPrivateVideo(Lesson $lesson, Tenant $tenant, string $uuid): void
+    {
+        $video = VideoAsset::where('tenant_id', $tenant->id)
+            ->where('provider', VideoAsset::PROVIDER_PRIVATE)
+            ->where('uuid', $uuid)
+            ->where('status', '!=', VideoAsset::STATUS_FAILED)
+            ->first();
+
+        if (! $video || $video->status === VideoAsset::STATUS_UPLOADING) {
+            throw ValidationException::withMessages(['video_id' => 'Video topilmadi yoki yuklash tugallanmagan.']);
+        }
+
+        $lesson->video_asset_id = $video->id;
+
+        if ($video->duration_seconds && ! $lesson->duration_seconds) {
+            $lesson->duration_seconds = $video->duration_seconds;
+        }
     }
 
     private function attachVideo(Lesson $lesson, Tenant $tenant, ?string $url, YouTubeService $youtube): void
@@ -293,6 +319,8 @@ class StudioController extends Controller
             'title' => [...$req, 'string', 'max:255'],
             'content' => ['nullable', 'string', 'max:20000'],
             'video_url' => ['nullable', 'string', 'max:500'],
+            // Yuklangan shaxsiy video (studio/videos). Berilsa video_url e'tiborga olinmaydi.
+            'video_id' => ['nullable', 'uuid'],
             'is_preview' => ['sometimes', 'boolean'],
             'duration_minutes' => ['nullable', 'integer', 'min:0', 'max:1000'],
         ]);

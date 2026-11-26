@@ -51,6 +51,34 @@ return [
         ],
     ],
 
+    'video' => [
+        // Shaxsiy video (HLS). ffmpeg/ffprobe PATH'da bo'lmasa to'liq yo'l bering.
+        'ffmpeg' => env('VIDEO_FFMPEG_BIN', 'ffmpeg'),
+        'ffprobe' => env('VIDEO_FFPROBE_BIN', 'ffprobe'),
+        'disk' => env('VIDEO_DISK', 'local'), // storage/app/private — ommaga ochiq emas
+        'max_upload_mb' => (int) env('VIDEO_MAX_UPLOAD_MB', 2048),
+        'max_duration_minutes' => (int) env('VIDEO_MAX_DURATION_MINUTES', 240),
+        // Bo'lak hajmi nginx client_max_body_size (8m) dan kichik bo'lishi shart.
+        'chunk_mb' => 5,
+        'extensions' => ['mp4', 'mov', 'm4v', 'mkv', 'webm', 'avi'],
+        // [balandlik, video bitreyt (kbit/s), audio bitreyt]. Manbadan balandi tashlab yuboriladi (eng kichigi doim bor).
+        'renditions' => [
+            ['height' => 360, 'video_kbps' => 800, 'audio_kbps' => 96],
+            ['height' => 720, 'video_kbps' => 2500, 'audio_kbps' => 128],
+        ],
+        'segment_seconds' => 6,
+        'preset' => env('VIDEO_X264_PRESET', 'veryfast'),
+        // Bitta sifat (rendition) uchun ffmpeg vaqt chegarasi; job jami 120 daqiqa.
+        'transcode_timeout_minutes' => (int) env('VIDEO_TRANSCODE_TIMEOUT_MINUTES', 55),
+        'keep_source' => (bool) env('VIDEO_KEEP_SOURCE', false),
+        // Ko'rish sessiyasi (playlist/segment/kalit URL'laridagi token) muddati.
+        'session_ttl_minutes' => (int) env('VIDEO_SESSION_TTL_MINUTES', 240),
+        // Bir foydalanuvchining bir vaqtdagi faol sessiyalari (hisobni ulashishga qarshi).
+        'max_sessions_per_user' => (int) env('VIDEO_MAX_SESSIONS_PER_USER', 3),
+        // Production: nginx internal location prefiksi (masalan /_protected_video) — segmentlarni nginx o'zi beradi.
+        'x_accel_prefix' => env('VIDEO_X_ACCEL_PREFIX'),
+    ],
+
     'youtube' => [
         'oembed_enabled' => (bool) env('YOUTUBE_OEMBED_ENABLED', true),
     ],

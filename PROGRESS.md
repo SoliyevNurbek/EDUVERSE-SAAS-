@@ -106,6 +106,19 @@ RP ID = FRONTEND_URL hosti; discoverable credential (username'siz kirish); passk
 - [x] H5 Frontend: kirish sahifasida "Passkey bilan kirish", profilda passkeylar boshqaruvi
 - [x] H6 lint/build, smoke, docs, commit
 
+## TUGADI (2026-11-27): I. Private video (HLS)
+Qarorlar: yuklash bo'laklab (5 MB, nginx limiti ichida, davom ettirsa bo'ladi) → `video` navbati (alohida worker, uzun timeout)
+→ ffprobe tekshiruv → ffmpeg HLS (360p/720p, 6 s TS segment, AES-128, har videoga alohida kalit, kalit DB'da shifrlangan) + muqova.
+Ko'rish: auth bilan playback sessiya (40 belgili tasodifiy token, 4 soat, cache) → playlist/segment/kalit URL'lari shu token bilan;
+segmentlar: Laravel tekshiradi, production'da nginx X-Accel-Redirect bilan beradi. Frontend: hls.js 1.7.4 (Safari — native). Bu DRM emas.
+- [x] I1 migratsiya (video_assets: source, status, renditions, key, error, size; video_playback_sessions), config, alohida queue ulanishi
+- [x] I2 Yuklash API: init / chunk / complete / status / list / delete (markaz o'qituvchi, admin)
+- [x] I3 TranscodeVideo job (ffprobe, ffmpeg, AES-128, master playlist, muqova, xato holati, o'qituvchiga xabar)
+- [x] I4 Playback: sessiya, master/rendition playlist (nisbiy URI — qayta yozish shart emas), segment, kalit; darsga private video biriktirish
+- [x] I5 Testlar (haqiqiy ffmpeg bilan kichik test video; ffmpeg bo'lmasa skip)
+- [x] I6 Frontend: studiyada yuklash (progress), holat; dars sahifasida HLS pleyer + progress
+- [x] I7 deploy: ffmpeg paketi, video worker, nginx internal location; docs; E2E; commit
+
 ## Keyingi qadamlar (navbat bo'yicha)
 1. [x] OpenServer yoqildi, MySQL ulandi (migratsiyalar bor)
 2. [x] Frontend: smoke test (`npm run smoke`)
@@ -113,7 +126,7 @@ RP ID = FRONTEND_URL hosti; discoverable credential (username'siz kirish); passk
 4. [x] WebAuthn / passkey (E2E: `npm run e2e:passkey`, serverlar yoqilgan bo'lsa)
 5. [x] Attendance, Scheduling (ADR-015)  |  [x] Assessment (test/uy vazifa)
 6. [x] Telegram eslatmalar (queue + retry), haftalik hisobot
-7. [ ] Private video (HLS) — keyinroq
+7. [x] Private video (HLS) — `npm run e2e:video`
 8. [x] Production deploy skriptlari (deploy/, docs/DEPLOYMENT.md). Qoldi: haqiqiy serverda birinchi provision (server, domen, DNS, deploy key kerak)
 
 ## Eslatmalar

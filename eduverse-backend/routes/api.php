@@ -18,6 +18,8 @@ use App\Modules\Telegram\Http\TelegramController;
 use App\Modules\Telegram\Http\TenantBotController;
 use App\Modules\Tenancy\Http\PlatformController;
 use App\Modules\Tenancy\Http\TenantAdminController;
+use App\Modules\Video\Http\PlaybackController;
+use App\Modules\Video\Http\VideoUploadController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -51,6 +53,18 @@ Route::prefix('v1')->group(function () {
     Route::get('marketplace/courses/{course}', [MarketplaceController::class, 'course']);
     Route::get('marketplace/tenants', [MarketplaceController::class, 'tenants']);
     Route::get('marketplace/tenants/{tenant}', [MarketplaceController::class, 'tenant']);
+
+    // Shaxsiy video ko'rish. Sessiya: kirgan foydalanuvchi yoki preview dars (mehmon ham).
+    // Playlist/segment/kalit — URL'dagi token bilan (HLS pleyer Authorization header yubormaydi).
+    Route::post('lessons/{lesson}/playback', [PlaybackController::class, 'start'])->middleware('throttle:30,1');
+    Route::prefix('video/{token}')->where(['token' => '[A-Za-z0-9]{48}'])->middleware('throttle:video')->group(function () {
+        Route::get('master.m3u8', [PlaybackController::class, 'master']);
+        Route::get('key', [PlaybackController::class, 'key']);
+        Route::get('{rendition}/index.m3u8', [PlaybackController::class, 'rendition'])->where('rendition', '\d{3,4}p');
+        Route::get('{rendition}/{segment}', [PlaybackController::class, 'segment'])
+            ->where(['rendition' => '\d{3,4}p', 'segment' => 'seg-\d{5}\.ts']);
+    });
+    Route::get('video-posters/{video}', [PlaybackController::class, 'poster'])->name('video.poster')->middleware('signed:relative');
 
     // Telegram webhook (maxfiy sarlavha bilan himoyalangan)
     // To'lov provayderlari (CLICK_ENABLED / PAYME_ENABLED o'chiq bo'lsa 404)
@@ -125,6 +139,16 @@ Route::prefix('v1')->group(function () {
             Route::post('studio/sections/{section}/lessons', [StudioController::class, 'storeLesson']);
             Route::patch('studio/lessons/{lesson}', [StudioController::class, 'updateLesson']);
             Route::delete('studio/lessons/{lesson}', [StudioController::class, 'destroyLesson']);
+
+            // Shaxsiy video (bo'laklab yuklash → HLS)
+            Route::get('studio/videos', [VideoUploadController::class, 'index']);
+            Route::post('studio/videos', [VideoUploadController::class, 'store'])->middleware('throttle:20,1');
+            Route::get('studio/videos/{video}', [VideoUploadController::class, 'show']);
+            Route::post('studio/videos/{video}/chunks/{index}', [VideoUploadController::class, 'chunk'])
+                ->whereNumber('index')->middleware('throttle:600,1');
+            Route::post('studio/videos/{video}/complete', [VideoUploadController::class, 'complete']);
+            Route::post('studio/videos/{video}/retry', [VideoUploadController::class, 'retry']);
+            Route::delete('studio/videos/{video}', [VideoUploadController::class, 'destroy']);
 
             // Jadval va davomat (markaz admini + o'qituvchi)
             Route::get('schedules', [ScheduleController::class, 'index']);

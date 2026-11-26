@@ -1,5 +1,13 @@
 # EDUVERSE Documentation Changelog
 
+## 2026-11-27 — Shaxsiy video (HLS)
+
+- O'qituvchi o'z videosini yuklaydi: 5 MB bo'laklar (davom ettirsa bo'ladi) → `video` navbati → ffmpeg: 360p/720p HLS, AES-128 (har videoga alohida kalit, DB'da shifrlangan), poster.
+- Ko'rish: qisqa muddatli token sessiya (4 soat, foydalanuvchiga ≤ 3), kalit so'ralganda huquq qayta tekshiriladi; production'da segmentlarni nginx `X-Accel-Redirect` bilan beradi.
+- UI: Studiya → «Videolar» (yuklash, holat, qayta ishlash, o'chirish), darsga «Yuklangan video» tanlash; dars sahifasida hls.js pleyer, ko'rilgan vaqt saqlanadi.
+- Deploy: `ffmpeg` paketi, `eduverse-video` supervisor jarayoni, nginx `/_protected_video/` internal location, doctor tekshiruvlari.
+- Testlar haqiqiy ffmpeg bilan (segmentni kalit bilan ochib MPEG-TS ekanini tekshiradi); E2E `npm run e2e:video`.
+
 ## 2026-11-26 — Passkey (WebAuthn) bilan kirish
 
 - `web-auth/webauthn-lib` 5.3 (ADR-006 qabul qilindi). `passkeys` jadvali, `PasskeyService`: challenge cache'da (bir martalik, maqsad va foydalanuvchiga bog'langan), RP ID = FRONTEND_URL hosti, UV majburiy, counter tekshiruvi.

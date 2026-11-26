@@ -37,6 +37,11 @@ export function setToken(token: string | null): void {
   }
 }
 
+/** API bazasiga nisbiy yo'lni to'liq manzilga aylantiradi (masalan, HLS playlist). */
+export function apiUrl(path: string): string {
+  return new URL(`${BASE_URL}/${path.replace(/^\//, '')}`, window.location.origin).toString()
+}
+
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 
 export async function api<T>(

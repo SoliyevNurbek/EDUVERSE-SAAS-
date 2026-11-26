@@ -76,6 +76,11 @@ All paths below are relative to `/api/v1`. `{id}` denotes a public UUID unless s
 | `POST /passkeys` | `{ "challenge_id", "credential": PublicKeyCredential JSON, "name"? }` | `201` credential summary | Authenticated; same user/challenge | Verify challenge, origin, RP ID, UP/UV; reject duplicate credential; notify the owner |
 | `POST /auth/passkey/options` | None (discoverable credential) | `{ "data": { "challenge_id", "options" } }` | Public, `passkey-login` limit | No account lookup → no enumeration; 5-minute single-use challenge |
 | `POST /auth/passkey/login` | `{ "challenge_id", "credential" }` | `{ "data": { "token", "user" } }` | Public challenge | Verify signature, origin, RP ID, challenge, user handle, counter; suspended → 403 |
+| `POST /lessons/{id}/playback` | None | `{ "data": { "path", "expires_at", "poster", "duration_seconds" } }` | Optional auth (preview lessons for guests), 30/min | `canViewLesson`; video must be private and ready; ≤ 3 active sessions per user |
+| `GET /video/{token}/master.m3u8`, `/{rendition}/index.m3u8`, `/{rendition}/seg-NNNNN.ts`, `/key` | None | HLS playlist / MPEG-TS / 16-byte key | Token in path (48 chars, 4 h), 300/min per token | Strict route regex; key re-checks lesson access; segments via nginx X-Accel in production |
+| `GET/POST /t/{tenant}/studio/videos` | `{ title, filename, size }` | Upload state `{ video, chunk_size, total_chunks, uploaded_chunks }` | Center admin (all) / teacher (own) | Allowed extensions, ≤ VIDEO_MAX_UPLOAD_MB, ≤ 5 unfinished uploads per user |
+| `POST /t/{tenant}/studio/videos/{id}/chunks/{i}` | multipart `chunk` | `{ index, uploaded }` | Same | Exact chunk size; only while `uploading` |
+| `POST /t/{tenant}/studio/videos/{id}/complete` · `/retry` · `DELETE …/{id}` | None | Video summary | Same | Complete is single-shot (409 on repeat); delete detaches lessons and removes files |
 | `GET /auth/sessions` | None | Current user's session/device list | Authenticated | Only the current account's sessions |
 | `DELETE /auth/sessions/{id}` | None | `204` | Authenticated; owns session | Revoke only the identified session |
 | `DELETE /auth/sessions` | None | `204` | Authenticated | Revoke all sessions for the current account |

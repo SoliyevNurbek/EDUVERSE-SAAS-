@@ -128,7 +128,7 @@ Bitta domen bo'lgani uchun CORS kerak emas; Telegram/Click/Payme webhooklari `ht
 |---|---|
 | `deploy/nginx/eduverse.conf` + `snippets/` | `/etc/nginx/sites-available/eduverse`, `/etc/nginx/snippets/` |
 | `deploy/php/eduverse-pool.conf` | `/etc/php/8.4/fpm/pool.d/eduverse.conf` (opcache `validate_timestamps=0`) |
-| `deploy/supervisor/eduverse-worker.conf` | `/etc/supervisor/conf.d/` — 2 ta `queue:work` |
+| `deploy/supervisor/eduverse-worker.conf` | `/etc/supervisor/conf.d/` — 2 ta `queue:work` (default) + 1 ta `eduverse-video` (video navbati, timeout 2 soat) |
 | `deploy/cron/eduverse` | `/etc/cron.d/eduverse` — `schedule:run` har daqiqa, zaxira 03:30 |
 | `deploy/logrotate/eduverse` | `/etc/logrotate.d/eduverse` — 14 kun |
 | `deploy/env.production.example` | `shared/.env` shabloni |
@@ -223,7 +223,7 @@ Tekshirish: `sudo certbot renew --dry-run`. Markazlar uchun subdomenlar (`*.eduv
 - `deploy/scripts/backup.sh` har kuni 03:30 (cron): `mysqldump --single-transaction` + `storage/app` (to'lov cheklari) →
   `/var/www/eduverse/backups/`, 600 huquq, `BACKUP_RETENTION_DAYS` (14) kun saqlanadi. Parol buyruq satrida ko'rinmaydi.
 - Har deploydan oldin qo'shimcha DB zaxira (`--db-only --tag pre-<sha>`).
-- **Bitta serverdagi zaxira — to'liq zaxira emas.** `deploy.conf` da `BACKUP_RCLONE_REMOTE` (masalan Backblaze B2 / S3) ni sozlang va `rclone` o'rnating.
+- **Bitta serverdagi zaxira — to'liq zaxira emas.** `deploy.conf` da `BACKUP_RCLONE_REMOTE` (masalan Backblaze B2 / S3) ni sozlang va `rclone` o'rnating. Shaxsiy videolar (`storage/app/private/videos`) kunlik `tar` ga kirmaydi — ular faqat shu rclone orqali inkremental nusxalanadi, ya'ni rclone sozlanmasa videolarning zaxirasi yo'q.
 - Oyiga bir marta alohida bazaga tiklash sinovi: `gunzip -c ...-db.sql.gz | mysql eduverse_restore_test`, asosiy jadvallardagi yozuvlar sonini solishtiring va natijani yozib boring.
 - RPO hozir ≤ 24 soat (kunlik zaxira). Kamroq kerak bo'lsa — MySQL binlog yoki boshqariladigan DB.
 

@@ -44,6 +44,17 @@ return [
             'after_commit' => false,
         ],
 
+        // Video transkodlash uzoq davom etadi: alohida navbat va katta retry_after,
+        // aks holda 90 soniyadan keyin ish "osilib qolgan" deb ikkinchi workerga beriladi.
+        'video' => [
+            'driver' => env('VIDEO_QUEUE_DRIVER', 'database'),
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'video',
+            'retry_after' => (int) env('VIDEO_QUEUE_RETRY_AFTER', 7500),
+            'after_commit' => true,
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),

@@ -43,7 +43,7 @@ class SoftAuthenticator
         $clientData = $this->clientData('webauthn.create', $options['challenge']);
 
         $ec = openssl_pkey_get_details($this->key)['ec'];
-        $coseKey = self::cbor([1 => 2, 3 => -7, -1 => 1, -2 => self::bytes($ec['x']), -3 => self::bytes($ec['y'])]);
+        $coseKey = self::cbor([1 => 2, 3 => -7, -1 => 1, -2 => self::bytes(str_pad($ec['x'], 32, "\0", STR_PAD_LEFT)), -3 => self::bytes(str_pad($ec['y'], 32, "\0", STR_PAD_LEFT))]);
 
         $authData = hash('sha256', $overrides['rp_id'] ?? $this->rpId, true)
             .chr(0x01 | 0x04 | 0x40) // UP | UV | AT

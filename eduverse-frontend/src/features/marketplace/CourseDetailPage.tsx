@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import { formatDuration, formatPrice, levelLabels } from '@/lib/format'
 import type { CourseDetail, Enrollment, LessonOutline, Payment, PaymentMethod } from '@/lib/types'
 import { ReceiptUploader } from '@/shared/components/ReceiptUploader'
-import { YouTubePlayer, VideoCredit } from '@/shared/components/YouTubePlayer'
+import { LessonVideo } from '@/shared/components/LessonVideo'
 import { Badge, Card, ErrorBox, Field, Loading, Progress, SuccessBox, Textarea } from '@/shared/components/ui'
 
 interface EnrollResult {
@@ -78,8 +78,7 @@ export function CourseDetailPage() {
         {shownPreview?.video && !active && (
           <div className="grid gap-2">
             <p className="text-sm font-medium">Bepul ko'rish: {shownPreview.title}</p>
-            <YouTubePlayer video={shownPreview.video} title={shownPreview.title} />
-            <VideoCredit video={shownPreview.video} />
+            <LessonVideo lessonId={shownPreview.id} video={shownPreview.video} title={shownPreview.title} />
           </div>
         )}
 

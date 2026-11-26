@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react'
+import { useCallback } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import type { CourseDetail, Enrollment, Lesson } from '@/lib/types'
-import { YouTubePlayer, VideoCredit } from '@/shared/components/YouTubePlayer'
+import { LessonVideo } from '@/shared/components/LessonVideo'
 import { Card, ErrorBox, Loading, Progress, SuccessBox } from '@/shared/components/ui'
 
 export function LessonPage() {
@@ -37,6 +38,16 @@ export function LessonPage() {
     },
   })
 
+  const enrolledNow = course.data?.enrollment?.status === 'active'
+  // Shaxsiy video: ko'rilgan vaqt har ~30 soniyada saqlanadi (tugatish — tugma bilan).
+  const saveWatched = useCallback(
+    (seconds: number) => {
+      if (!enrolledNow) return
+      api(`/lessons/${lessonId}/progress`, { method: 'POST', body: { watched_seconds: seconds, completed: false } }).catch(() => {})
+    },
+    [lessonId, enrolledNow],
+  )
+
   if (lesson.isLoading) return <Loading />
   if (lesson.error)
     return (
@@ -65,10 +76,7 @@ export function LessonPage() {
         <p className="text-sm text-muted-foreground">Bo'lim: {l.section.title}</p>
 
         {l.video ? (
-          <>
-            <YouTubePlayer video={l.video} title={l.title} />
-            <VideoCredit video={l.video} />
-          </>
+          <LessonVideo lessonId={l.id} video={l.video} title={l.title} onProgress={saveWatched} />
         ) : (
           <Card className="text-sm text-muted-foreground">Bu darsda video yo'q.</Card>
         )}

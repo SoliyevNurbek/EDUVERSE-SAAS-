@@ -59,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         // Passkey: email yo'q, shuning uchun faqat IP bo'yicha (imzoni taxmin qilib bo'lmaydi — limit DoS'ga qarshi).
+        // HLS: har 6 soniyalik segment + playlist; sifat almashganda ko'payadi. Token bo'yicha.
+        RateLimiter::for('video', fn (Request $request) => Limit::perMinute(300)->by('video:'.$request->route('token')));
+
         RateLimiter::for('passkey-login', fn (Request $request) => Limit::perMinute(30)->by('passkey:'.$request->ip())->response($message));
 
         // Telegram: bitta bot sekundiga ~30 xabar yubora oladi — zaxira bilan 25.

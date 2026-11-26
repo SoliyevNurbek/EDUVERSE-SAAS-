@@ -55,9 +55,13 @@ export interface Category {
   courses_count?: number
 }
 
+export type VideoStatus = 'uploading' | 'queued' | 'processing' | 'ready' | 'failed'
+
 export interface Video {
   id: string
-  provider: 'youtube'
+  provider: 'youtube' | 'private'
+  status: VideoStatus
+  duration_seconds: number | null
   youtube_id: string | null
   watch_url: string | null
   embed_url: string | null
@@ -65,6 +69,37 @@ export interface Video {
   author_name: string | null
   author_url: string | null
   thumbnail_url: string | null
+}
+
+/** Studiyadagi yuklangan (shaxsiy) video. */
+export interface StudioVideo {
+  id: string
+  title: string
+  original_name: string | null
+  status: VideoStatus
+  error: string | null
+  size: number | null
+  duration_seconds: number | null
+  height: number | null
+  renditions: string[]
+  thumbnail_url: string | null
+  lessons_count: number | null
+  created_at: string | null
+  processed_at: string | null
+}
+
+export interface VideoUploadState {
+  video: StudioVideo
+  chunk_size: number
+  total_chunks: number
+  uploaded_chunks: number[]
+}
+
+export interface PlaybackSession {
+  path: string
+  expires_at: string
+  poster: string | null
+  duration_seconds: number | null
 }
 
 export interface LessonOutline {
